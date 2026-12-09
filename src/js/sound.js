@@ -81,12 +81,6 @@ const Sound = (() => {
       osc.stop(now + 0.06);
     },
 
-    countdown(n) {
-      const c = audio();
-      if (!c || volSpin === 0) return;
-      tone(c, c.destination, { freq: n > 1 ? 660 : 990, type: "square", at: c.currentTime, peak: 0.12 * volSpin, release: n > 1 ? 0.18 : 0.4, filter: 1800 });
-    },
-
     /** Two-note chime when a group lands in group-first mode. */
     chime() {
       const c = audio();

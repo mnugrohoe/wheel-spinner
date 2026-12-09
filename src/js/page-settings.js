@@ -11,25 +11,51 @@ function renderSettings() {
 
   const preview = $("logo-preview");
   preview.textContent = "";
-  if (state.event.logo) preview.append(el("img", { src: state.event.logo, alt: "Pratinjau logo", width: "72", height: "72" }));
-  else preview.textContent = "Belum ada logo";
+  if (state.event.logo) preview.append(el("img", { src: state.event.logo, alt: t("set.logoPreviewAlt"), width: "72", height: "72" }));
+  else preview.textContent = t("set.noLogo");
   $("logo-remove").hidden = !state.event.logo;
 
-  for (const name of ["spinner", "theme", "stopMode"]) {
+  for (const name of ["spinner", "theme", "lang", "stopPerson", "stopGroup"]) {
     document.querySelectorAll(`input[name="${name}"]`).forEach((r) => (r.checked = r.value === s[name]));
   }
   $("set-group-first").checked = s.groupFirst;
-  $("set-countdown").checked = s.countdown;
+  // The group round only exists with "draw group first", so its stop mode is off otherwise.
+  $("stop-group-fs").disabled = !s.groupFirst;
+  $("stop-group-note").hidden = s.groupFirst;
   $("set-rewin").checked = s.allowRewin;
   $("set-sound").checked = s.sound;
   $("set-duration").value = s.duration;
-  $("set-duration-out").textContent = s.duration + " detik";
+  $("set-duration-out").textContent = t("set.seconds", { n: s.duration });
   $("set-vol-spin").value = s.volSpin;
   $("set-vol-spin-out").textContent = s.volSpin + "%";
   $("set-vol-win").value = s.volWin;
   $("set-vol-win-out").textContent = s.volWin + "%";
   $("set-vol-spin").disabled = $("set-vol-win").disabled = !s.sound;
   $("data-clear-log").disabled = !state.winners.length;
+  renderBindings();
+}
+
+function renderBindings() {
+  const pads = connectedPads();
+  $("pad-status").textContent = pads.length ? t("pad.status", { name: padShortName(pads[0].id) }) : t("pad.none");
+  const list = $("bind-list");
+  // Do not rebuild the list while someone is typing a binding into it from the keyboard focus.
+  list.textContent = "";
+  for (const action of Object.keys(ACTIONS)) {
+    const waiting = capture && capture.action === action;
+    const chips = bindingsFor(action).map((b) =>
+      el("button", { type: "button", class: "chip", "aria-label": t("bind.remove", { input: bindingLabel(b), action: t("action." + action) }), onclick: () => removeBinding(action, b), text: bindingLabel(b) + " ×" })
+    );
+    list.append(
+      el(
+        "li",
+        { class: "bind-row" },
+        el("span", { class: "bind-name", text: t("action." + action) }),
+        el("span", { class: "bind-chips" }, chips.length ? chips : el("span", { class: "muted", text: t("bind.none") })),
+        el("button", { type: "button", class: "btn btn-sm", "aria-label": t("bind.addAria", { action: t("action." + action) }), onclick: () => (waiting ? stopCapture() : startCapture(action)), text: waiting ? t("bind.press") : t("bind.add") })
+      )
+    );
+  }
 }
 
 const setSetting = (key, value) => update((s) => (s.settings[key] = value));
@@ -45,7 +71,10 @@ $("settings-form").addEventListener("change", (e) => {
   if (t.type === "radio") setSetting(t.name, t.value);
 });
 $("set-group-first").addEventListener("change", (e) => setSetting("groupFirst", e.target.checked));
-$("set-countdown").addEventListener("change", (e) => setSetting("countdown", e.target.checked));
+$("bind-reset").addEventListener("click", () => {
+  resetBindings();
+  toast("ok", t("bind.resetDone"));
+});
 $("set-rewin").addEventListener("change", (e) => setSetting("allowRewin", e.target.checked));
 $("set-sound").addEventListener("change", (e) => setSetting("sound", e.target.checked));
 $("set-duration").addEventListener("input", (e) => setSetting("duration", parseInt(e.target.value, 10)));
@@ -71,17 +100,17 @@ $("logo-file").addEventListener("change", async (e) => {
   try {
     const logo = await readLogo(file);
     update((s) => (s.event.logo = logo));
-    toast("ok", "Logo dipasang.");
+    toast("ok", t("set.logoSet"));
   } catch (err) {
     toast("error", err.message);
   }
 });
 $("logo-remove").addEventListener("click", () => {
   update((s) => (s.event.logo = null));
-  toast("ok", "Logo dihapus.");
+  toast("ok", t("set.logoGone"));
 });
 
-$("data-backup").addEventListener("click", () => toast("ok", `Cadangan disimpan ke ${backupData()}. Salin file ini bersama index.html.`));
+$("data-backup").addEventListener("click", () => toast("ok", t("set.backedUp", { file: backupData() })));
 $("data-restore").addEventListener("click", () => $("data-restore-file").click());
 $("data-restore-file").addEventListener("change", async (e) => {
   const file = e.target.files[0];
@@ -90,14 +119,14 @@ $("data-restore-file").addEventListener("change", async (e) => {
   try {
     const next = await readBackup(file);
     const ok = await confirmDialog({
-      title: "Pulihkan dari cadangan?",
-      message: `Semua data sekarang diganti isi "${file.name}": ${next.participants.length} peserta, ${next.prizes.length} hadiah, ${next.winners.length} hasil undian.`,
-      ok: "Ganti dengan cadangan",
+      title: t("set.restoreTitle"),
+      message: t("set.restoreMsg", { file: file.name, people: next.participants.length, prizes: next.prizes.length, results: next.winners.length }),
+      ok: t("set.restoreOk"),
       danger: true,
     });
     if (!ok) return;
     replaceState(next);
-    toast("ok", "Data dipulihkan dari cadangan.");
+    toast("ok", t("set.restored"));
   } catch (err) {
     toast("error", err.message);
   }
@@ -105,38 +134,38 @@ $("data-restore-file").addEventListener("change", async (e) => {
 
 $("data-sample").addEventListener("click", async () => {
   const ok = await confirmDialog({
-    title: "Muat data contoh?",
-    message: "Peserta, hadiah, dan hasil undian sekarang diganti 240 peserta contoh (Peserta 001 sampai 240) dan 4 hadiah contoh. Cocok untuk gladi.",
-    ok: "Ganti dengan data contoh",
+    title: t("set.sampleTitle"),
+    message: t("set.sampleMsg"),
+    ok: t("set.sampleOk"),
     danger: state.participants.length > 0 || state.winners.length > 0,
   });
   if (!ok) return;
   replaceState(sampleState());
-  toast("ok", "Data contoh dimuat.");
+  toast("ok", t("set.sampleDone"));
 });
 
 $("data-clear-log").addEventListener("click", async () => {
   const ok = await confirmDialog({
-    title: "Hapus semua hasil undian?",
-    message: `${state.winners.length} hasil dihapus dan semua peserta kembali ke undian. Peserta dan hadiah tidak berubah. Ekspor hasil dulu bila perlu arsip.`,
-    ok: "Hapus hasil undian",
+    title: t("set.clearTitle"),
+    message: t("set.clearMsg", { n: state.winners.length }),
+    ok: t("set.clearOk"),
     danger: true,
   });
   if (!ok) return;
   update((s) => (s.winners = []));
-  toast("ok", "Hasil undian dihapus.");
+  toast("ok", t("set.cleared"));
 });
 
 $("data-reset").addEventListener("click", async () => {
   const ok = await confirmDialog({
-    title: "Hapus semua data?",
-    message: "Peserta, hadiah, hasil undian, nama acara, dan logo dihapus dari browser ini. Pengaturan tampilan dan suara tetap.",
-    ok: "Hapus semua data",
+    title: t("set.resetTitle"),
+    message: t("set.resetMsg"),
+    ok: t("set.resetOk"),
     danger: true,
   });
   if (!ok) return;
   const fresh = emptyState();
   fresh.settings = { ...state.settings };
   replaceState(fresh);
-  toast("ok", "Semua data dihapus.");
+  toast("ok", t("set.resetDone"));
 });

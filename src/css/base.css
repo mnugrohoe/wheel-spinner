@@ -191,7 +191,6 @@ input[type="range"] { width: 100%; accent-color: var(--gold); min-height: 32px; 
 }
 .toast p { flex: 1; padding-top: 2px; }
 .toast[data-kind="error"] { border: 2px solid var(--danger); }
-.toast[data-kind="error"] p::before { content: "Gagal: "; font-weight: 700; }
 .toast-close {
   pointer-events: auto;
   min-width: 40px; min-height: 40px; margin: -8px 0;

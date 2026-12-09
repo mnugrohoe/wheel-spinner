@@ -13,6 +13,7 @@ const read = (p) => readFileSync(join(root, p), "utf8");
 const CSS = ["base.css", "layout.css", "stage.css", "pages.css", "dialogs.css"];
 const JS = [
   "util.js",
+  "i18n.js",
   "sheets.js",
   "sound.js",
   "store.js",
@@ -20,6 +21,7 @@ const JS = [
   "spinner-wall.js",
   "spinner-wheel.js",
   "stage.js",
+  "controls.js",
   "page-prizes.js",
   "page-participants.js",
   "page-winners.js",

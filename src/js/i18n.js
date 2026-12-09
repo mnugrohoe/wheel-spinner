@@ -1,0 +1,257 @@
+/* Two languages, one dictionary per language. t("key", { vars }) fills {vars}; tn() picks the ".one" form when n is 1. */
+
+const I18N = {
+  id: {
+    "common.import": "Impor dari Excel", "common.export": "Ekspor ke Excel", "common.template": "Unduh template",
+    "common.actions": "Aksi", "common.cancel": "Batal", "common.continue": "Lanjutkan",
+    "common.edit": "Ubah", "common.editAria": "Ubah {name}", "common.delete": "Hapus", "common.deleteAria": "Hapus {name}", "common.deleteTitle": "Hapus {name}?",
+    "nav.aria": "Halaman", "nav.draw": "Undian", "nav.prizes": "Hadiah", "nav.participants": "Peserta", "nav.winners": "Pemenang", "nav.settings": "Pengaturan",
+    "sound.on": "Suara aktif", "sound.off": "Suara mati", "theme.toLight": "Tema terang", "theme.toDark": "Tema gelap",
+    "lang.toggle": "English", "full.enter": "Layar penuh", "full.exit": "Keluar layar penuh",
+    "status.line": "{pool} dari {total} peserta masih ikut undian · {claimed} dari {qty} hadiah diterima", "status.none": "Belum ada peserta.",
+    "status.active": "Aktif", "status.won": "Menang", "status.void": "Hangus", "status.excluded": "Dikeluarkan", "status.claimed": "Diterima",
+    "footer.note": "Data tersimpan otomatis di browser ini. Cadangkan di Pengaturan sebelum pindah komputer.",
+    "toast.close": "Tutup pesan", "toast.error": "Gagal:", "toast.added": "{name} ditambahkan.", "toast.updated": "{name} diperbarui.", "toast.deleted": "{name} dihapus.",
+    "toast.claimed": "{name} menerima {prize}.", "toast.prizeOutNext": "{prize} habis, lanjut ke {next}.", "toast.allClaimed": "Semua hadiah sudah diterima.",
+    "toast.void": "{name} hangus. {prize} tetap tersedia, silakan putar lagi.",
+    "toast.migrated": "Data dari versi lama ({people} peserta, {prizes} hadiah, {results} hasil) sudah dipindahkan.",
+    "imp.done": "Impor {file}: {parts}.",
+
+    "stage.tools": "Kontrol panggung", "stage.prizes": "Hadiah", "stage.hintsAria": "Tampilkan tombol remote dan controller", "stage.menu": "Menu", "stage.menuAria": "Menu",
+    "stage.changeGroup": "Ganti grup", "stage.noGroup": "Tanpa grup", "stage.out": "Habis",
+    "stage.kickerGroup": "Putaran grup untuk", "stage.kickerIn": "Mengundi di {group}", "stage.kickerPrize": "Mengundi hadiah",
+    "stage.left": "Sisa {left} dari {qty}", "stage.ready": "Siap diundi", "stage.readyGroup": "Siap mengundi grup",
+    "stage.groupCount": "{n} peserta", "stage.tickerGroups": "{n} grup", "stage.tickerPeople": "{n} peserta di putaran",
+    "draw.spin": "Putar", "draw.group": "Putar grup", "draw.stop": "Stop", "draw.stopping": "Berhenti…", "draw.landed": "Terpilih", "draw.landedGroup": "Grup terpilih",
+    "draw.hintManual": "Tekan Stop untuk menghentikan putaran.",
+    "mode.auto": "Berhenti auto", "mode.manual": "Berhenti manual", "mode.label": "Cara berhenti", "mode.labelPerson": "Cara berhenti putaran peserta", "mode.labelGroup": "Cara berhenti putaran grup",
+    "drawer.title": "Hadiah", "drawer.close": "Tutup", "drawer.empty": "Belum ada hadiah.", "drawer.emptyLink": "Tambah hadiah",
+    "hints.title": "Tombol remote dan controller", "hints.stage": "Saat mengundi", "hints.reveal": "Saat pemenang muncul", "hints.customize": "Atur tombol",
+    "reason.noPeople": "Belum ada peserta.", "reason.noPeopleLink": "Tambah atau impor peserta",
+    "reason.noPrizes": "Belum ada hadiah.", "reason.noPrizesLink": "Tambah atau impor hadiah",
+    "reason.allDone": "Semua hadiah sudah diterima pemenangnya.", "reason.allDoneLink": "Lihat dan ekspor hasil",
+    "reason.prizeOut": "Hadiah ini sudah habis. Pilih hadiah lain di daftar.",
+    "reason.poolEmpty": "Semua peserta sudah terundi.", "reason.poolEmptyLink": "Izinkan pemenang menang lagi",
+    "reveal.congrats": "Selamat kepada", "reveal.gets": "mendapatkan", "reveal.claim": "Terima", "reveal.void": "Hangus", "reveal.redraw": "Undi ulang", "reveal.cancel": "Batal",
+
+    "action.draw": "Putar / Stop", "action.prevPrize": "Hadiah sebelumnya", "action.nextPrize": "Hadiah berikutnya", "action.mode": "Ganti cara berhenti",
+    "action.prizes": "Buka daftar hadiah", "action.hints": "Tampilkan petunjuk", "action.claim": "Terima", "action.void": "Hangus", "action.redraw": "Undi ulang", "action.cancel": "Batal / tutup panel",
+    "key.space": "Spasi", "pad.name": "Pad",
+    "pad.connected": "Controller terhubung: {name}", "pad.disconnected": "Controller terputus.",
+    "pad.status": "Controller terdeteksi: {name}. Tombolnya bisa dipakai di bawah.", "pad.none": "Belum ada controller. Sambungkan lalu tekan satu tombol agar browser mengenalinya.",
+    "bind.add": "Tambah", "bind.press": "Tekan tombol… (Esc batal)", "bind.addAria": "Tambah tombol untuk {action}", "bind.remove": "Hapus {input} dari {action}", "bind.none": "Belum ada",
+    "bind.added": "{input} sekarang untuk {action}.", "bind.moved": "{input} dipindah dari {from} ke {action}.", "bind.resetDone": "Tombol dikembalikan ke bawaan.",
+
+    "prize.add": "Tambah hadiah",
+    "prize.note": "Urutan di sini adalah urutan di panggung. Impor menerima .xlsx, .xls, .csv, dan file .json ekspor aplikasi lama. Kolom: Hadiah, Jumlah, Ikon (opsional), Keterangan (opsional). Baris dengan nama hadiah sama digabung jumlahnya. Hadiah yang namanya sudah ada di daftar diperbarui, bukan ditambah dobel.",
+    "prize.col.icon": "Ikon", "prize.col.name": "Hadiah", "prize.col.qty": "Jumlah", "prize.col.given": "Diterima", "prize.col.desc": "Keterangan",
+    "prize.empty": "Belum ada hadiah. Tambah satu per satu, atau impor dari Excel.",
+    "prize.up": "Naikkan {name}", "prize.down": "Turunkan {name}",
+    "prize.f.titleAdd": "Tambah hadiah", "prize.f.titleEdit": "Ubah hadiah", "prize.f.name": "Nama hadiah", "prize.f.qty": "Jumlah pemenang", "prize.f.icon": "Ikon (emoji, opsional)", "prize.f.desc": "Keterangan (opsional)", "prize.f.save": "Simpan hadiah",
+    "prize.err.name": "Nama hadiah wajib diisi.", "prize.err.qty": "Jumlah pemenang minimal 1.", "prize.err.dup": "Hadiah \"{name}\" sudah ada. Ubah jumlahnya saja.",
+    "prize.warnLess": "{name} sudah diterima {given} orang, lebih dari jumlah baru ({qty}). Hasil yang ada tidak dihapus.",
+    "prize.delKeep": "{n} hasil undian untuk hadiah ini tetap tercatat di halaman Pemenang.", "prize.delNever": "Hadiah ini belum pernah diundi.", "prize.delOk": "Hapus hadiah",
+    "prize.exported": "Daftar hadiah diekspor ke {file}.",
+    "prize.imp.added": "{n} hadiah baru", "prize.imp.updated": "{n} diperbarui", "prize.imp.skipped": "{n} baris kosong atau berjumlah 0 dilewati",
+
+    "part.add": "Tambah peserta",
+    "part.note": "Impor menambahkan peserta baru dan melewati yang sudah ada: ID/Nomor sama, atau nama dan grup sama bila ID kosong. Kolom: ID/Nomor, Nama, Grup (atau Divisi/Lokasi), Sub Grup.",
+    "part.search": "Cari nama, ID, atau grup", "part.stats": "peserta: {active} aktif, {won} menang, {void} hangus, {excluded} dikeluarkan.",
+    "part.col.no": "No", "part.col.code": "ID/Nomor", "part.col.name": "Nama", "part.col.group": "Grup", "part.col.sub": "Sub Grup", "part.col.status": "Status",
+    "part.empty": "Belum ada peserta. Tambah satu per satu, atau impor dari Excel.", "part.noMatch": "Tidak ada peserta yang cocok dengan \"{q}\".",
+    "part.exclude": "Keluarkan", "part.include": "Ikutkan lagi", "part.excludeAria": "Keluarkan {name}", "part.includeAria": "Ikutkan lagi {name}",
+    "part.toastExcluded": "{name} dikeluarkan dari undian.", "part.toastIncluded": "{name} ikut undian lagi.",
+    "part.f.titleAdd": "Tambah peserta", "part.f.titleEdit": "Ubah peserta", "part.f.name": "Nama", "part.f.code": "ID/Nomor (opsional)", "part.f.group": "Grup (opsional)", "part.f.sub": "Sub grup (opsional)", "part.f.save": "Simpan peserta",
+    "part.err.name": "Nama wajib diisi.", "part.err.dupCode": "ID/Nomor {code} sudah dipakai {name}.", "part.err.dupName": "{name} di grup ini sudah ada. Isi ID/Nomor untuk membedakan.",
+    "part.delMsg": "Peserta dihapus dari daftar. Hasil undian yang sudah tercatat atas namanya tetap ada.", "part.delOk": "Hapus peserta",
+    "part.exported": "Daftar peserta diekspor ke {file}.", "part.reading": "Membaca {file}…",
+    "part.imp.added": "{n} peserta ditambahkan", "part.imp.dups": "{n} sudah ada dan dilewati", "part.imp.blank": "{n} baris tanpa nama dilewati",
+
+    "win.backToStage": "Kembali ke undian", "win.export": "Ekspor hasil ke Excel", "win.empty": "Belum ada pemenang. Hasil undian muncul di sini setelah diterima atau dihanguskan.",
+    "win.stats": "{claimed} dari {qty} hadiah sudah diterima.", "win.statsVoid": "{n} hangus.", "win.count": "{claimed} / {qty} diterima", "win.countGone": "{claimed} diterima (hadiah sudah dihapus)",
+    "win.undo": "Batalkan", "win.undoAria": "Batalkan hasil {name}", "win.undoTitle": "Batalkan hasil {name}?", "win.undoOk": "Batalkan hasil",
+    "win.undoClaimed": "{name} kembali ke undian dan satu {prize} kembali tersedia.", "win.undoVoid": "Status hangus dihapus dan {name} kembali ke undian.",
+    "win.undone": "Hasil {name} dibatalkan.", "win.exported": "Hasil diekspor ke {file}.",
+
+    "set.saved": "Setiap perubahan tersimpan otomatis.", "set.event": "Acara", "set.name": "Nama acara", "set.sub": "Subjudul", "set.subHint": "Kosongkan bila tidak perlu.",
+    "set.logo": "Logo", "set.logoPick": "Pilih gambar", "set.logoRemove": "Hapus logo", "set.logoHint": "PNG, JPG, WEBP, atau SVG. Diperkecil otomatis agar hemat penyimpanan.",
+    "set.noLogo": "Belum ada logo", "set.logoPreviewAlt": "Pratinjau logo", "set.logoSet": "Logo dipasang.", "set.logoGone": "Logo dihapus.",
+    "set.display": "Tampilan undian", "set.spinnerLabel": "Jenis putaran", "set.themeLabel": "Tema", "set.langLabel": "Bahasa",
+    "set.drum": "Drum", "set.drumDesc": "Nama bergulir vertikal, satu nama besar di tengah. Terbaca jelas berapa pun jumlah peserta.",
+    "set.wall": "Papan nama", "set.wallDesc": "Semua nama tampil sekaligus, sorotan melompat lalu melambat ke pemenang. Peserta bisa mencari namanya sendiri.",
+    "set.wheel": "Roda", "set.wheelDesc": "Roda putar klasik. Paling pas untuk peserta sedikit atau putaran grup.",
+    "set.groupFirst": "Undi grup dulu", "set.groupFirstDesc": "Putaran pertama memilih grup, putaran kedua memilih nama di grup itu.",
+    "set.dark": "Tema gelap", "set.darkDesc": "Untuk ruangan gelap dan proyektor.", "set.light": "Tema terang", "set.lightDesc": "Untuk ruangan terang atau layar TV.",
+    "set.round": "Putaran", "set.stopPerson": "Putaran peserta", "set.stopGroup": "Putaran grup", "set.stopGroupOff": "Aktifkan \"Undi grup dulu\" di Tampilan undian untuk memakai pilihan ini.",
+    "set.stopAuto": "Berhenti otomatis", "set.stopAutoDesc": "Berhenti sendiri setelah durasi di bawah. Tekan sekali lagi untuk berhenti lebih cepat.",
+    "set.stopManual": "Berhenti manual", "set.stopManualDesc": "Terus berputar sampai tombol ditekan lagi, minimal selama durasi di bawah.",
+    "set.duration": "Durasi putaran", "set.seconds": "{n} detik", "set.rewin": "Pemenang boleh menang lagi", "set.rewinDesc": "Peserta yang hangus atau dikeluarkan tetap tidak ikut.",
+    "set.sound": "Suara", "set.soundOn": "Aktifkan suara", "set.volSpin": "Volume putaran", "set.volWin": "Volume pemenang", "set.testSpin": "Coba suara putaran", "set.testWin": "Coba suara pemenang",
+    "set.controls": "Remote dan controller", "set.controlsNote": "Tiap aksi bisa punya beberapa tombol. Tekan Tambah lalu tekan tombol keyboard, tombol remote presentasi, atau tombol gamepad. Remote presentasi biasanya mengirim Page Up, Page Down, atau panah.", "set.bindReset": "Kembalikan ke bawaan",
+    "set.data": "Data", "set.dataNote": "Semua data tersimpan di browser komputer ini. Untuk pindah komputer, cadangkan di sini lalu pulihkan di komputer tujuan.",
+    "set.backup": "Cadangkan semua data", "set.restore": "Pulihkan dari cadangan", "set.sample": "Muat data contoh", "set.clearLog": "Hapus semua hasil undian", "set.reset": "Hapus semua data",
+    "set.backedUp": "Cadangan disimpan ke {file}. Salin file ini bersama index.html.",
+    "set.restoreTitle": "Pulihkan dari cadangan?", "set.restoreMsg": "Semua data sekarang diganti isi \"{file}\": {people} peserta, {prizes} hadiah, {results} hasil undian.", "set.restoreOk": "Ganti dengan cadangan", "set.restored": "Data dipulihkan dari cadangan.",
+    "set.sampleTitle": "Muat data contoh?", "set.sampleMsg": "Peserta, hadiah, dan hasil undian sekarang diganti 240 peserta contoh dan 4 hadiah contoh. Cocok untuk gladi.", "set.sampleOk": "Ganti dengan data contoh", "set.sampleDone": "Data contoh dimuat.",
+    "set.clearTitle": "Hapus semua hasil undian?", "set.clearMsg": "{n} hasil dihapus dan semua peserta kembali ke undian. Peserta dan hadiah tidak berubah. Ekspor hasil dulu bila perlu arsip.", "set.clearOk": "Hapus hasil undian", "set.cleared": "Hasil undian dihapus.",
+    "set.resetTitle": "Hapus semua data?", "set.resetMsg": "Peserta, hadiah, hasil undian, nama acara, dan logo dihapus dari browser ini. Pengaturan tampilan dan suara tetap.", "set.resetOk": "Hapus semua data", "set.resetDone": "Semua data dihapus.",
+
+    "col.no": "No", "col.code": "ID/Nomor", "col.name": "Nama", "col.group": "Grup", "col.sub": "Sub Grup", "col.prize": "Hadiah", "col.status": "Status", "col.time": "Waktu",
+    "col.qty": "Jumlah", "col.given": "Diterima", "col.left": "Sisa", "col.icon": "Ikon", "col.desc": "Keterangan",
+    "sheet.winners": "Pemenang", "sheet.summary": "Rekap Hadiah", "sheet.remaining": "Belum Menang", "sheet.participants": "Peserta", "sheet.prizes": "Hadiah",
+    "file.results": "hasil-undian", "file.participants": "peserta", "file.prizes": "hadiah",
+    "sample.person": "Peserta", "sample.group": "Grup", "sample.prize": "Hadiah Contoh", "sample.grand": "Hadiah Utama Contoh",
+
+    "err.fullscreen": "Browser menolak layar penuh. Tekan F11 sebagai gantinya.", "err.noXlsx": "Pustaka Excel tidak termuat, impor dan ekspor Excel tidak tersedia. Buka file dist/index.html hasil build.",
+    "err.storageFull": "Penyimpanan browser penuh. Hapus logo atau cadangkan data, lalu coba lagi. Perubahan terakhir belum tersimpan.",
+    "err.notImage": "\"{file}\" bukan gambar.", "err.imageOpen": "\"{file}\" tidak bisa dibuka sebagai gambar.",
+    "err.backupInvalid": "\"{file}\" bukan file cadangan yang valid.", "err.backupNotOurs": "\"{file}\" bukan file cadangan Lucky Draw.",
+    "err.noHeaders": "tidak ada", "err.what.name": "nama", "err.what.prize": "hadiah",
+    "err.missingCol": "Kolom {what} tidak ditemukan di sheet \"{sheet}\". Kolom yang ada: {found}. Beri judul kolom {hint}.",
+    "err.notSheet": "\"{file}\" bukan file Excel atau CSV. Pakai .xlsx, .xls, atau .csv.", "err.unreadable": "\"{file}\" tidak bisa dibaca. File mungkin rusak atau dikunci kata sandi.",
+    "err.noSheets": "File tidak berisi sheet apa pun.", "err.sheetEmpty": "Sheet \"{sheet}\" kosong.", "err.noNames": "Tidak ada nama di kolom \"{col}\".",
+    "err.sheetSource": "sheet \"{sheet}\"", "err.noPrizes": "Tidak ada hadiah dengan jumlah di atas 0 di {source}.",
+    "err.badJson": "\"{file}\" bukan JSON yang valid.", "err.noPrizeList": "\"{file}\" tidak berisi daftar hadiah.", "err.readFail": "\"{file}\" tidak bisa dibaca: {msg}",
+  },
+
+  en: {
+    "common.import": "Import from Excel", "common.export": "Export to Excel", "common.template": "Download template",
+    "common.actions": "Actions", "common.cancel": "Cancel", "common.continue": "Continue",
+    "common.edit": "Edit", "common.editAria": "Edit {name}", "common.delete": "Delete", "common.deleteAria": "Delete {name}", "common.deleteTitle": "Delete {name}?",
+    "nav.aria": "Pages", "nav.draw": "Draw", "nav.prizes": "Prizes", "nav.participants": "Participants", "nav.winners": "Winners", "nav.settings": "Settings",
+    "sound.on": "Sound on", "sound.off": "Sound off", "theme.toLight": "Light theme", "theme.toDark": "Dark theme",
+    "lang.toggle": "Bahasa Indonesia", "full.enter": "Full screen", "full.exit": "Exit full screen",
+    "status.line": "{pool} of {total} participants still in the draw · {claimed} of {qty} prizes claimed", "status.none": "No participants yet.",
+    "status.active": "Active", "status.won": "Won", "status.void": "Forfeited", "status.excluded": "Excluded", "status.claimed": "Claimed",
+    "footer.note": "Data is saved automatically in this browser. Back it up in Settings before moving to another computer.",
+    "toast.close": "Dismiss message", "toast.error": "Failed:", "toast.added": "{name} added.", "toast.updated": "{name} updated.", "toast.deleted": "{name} deleted.",
+    "toast.claimed": "{name} received {prize}.", "toast.prizeOutNext": "{prize} is out, moving on to {next}.", "toast.allClaimed": "Every prize has been claimed.",
+    "toast.void": "{name} forfeited. {prize} is still available, spin again.",
+    "toast.migrated": "Data from the old version ({people} participants, {prizes} prizes, {results} results) was carried over.",
+    "imp.done": "Import {file}: {parts}.",
+
+    "stage.tools": "Stage controls", "stage.prizes": "Prizes", "stage.hintsAria": "Show remote and controller keys", "stage.menu": "Menu", "stage.menuAria": "Menu",
+    "stage.changeGroup": "Change group", "stage.noGroup": "No group", "stage.out": "Out",
+    "stage.kickerGroup": "Group round for", "stage.kickerIn": "Drawing in {group}", "stage.kickerPrize": "Drawing for",
+    "stage.left": "{left} of {qty} left", "stage.ready": "Ready to draw", "stage.readyGroup": "Ready to draw a group",
+    "stage.groupCount": "{n} participants", "stage.groupCount.one": "{n} participant", "stage.tickerGroups": "{n} groups", "stage.tickerGroups.one": "{n} group",
+    "stage.tickerPeople": "{n} participants in this round", "stage.tickerPeople.one": "{n} participant in this round",
+    "draw.spin": "Draw", "draw.group": "Draw group", "draw.stop": "Stop", "draw.stopping": "Stopping…", "draw.landed": "Chosen", "draw.landedGroup": "Group chosen",
+    "draw.hintManual": "Press Stop to land the spin.",
+    "mode.auto": "Auto stop", "mode.manual": "Manual stop", "mode.label": "Stop mode", "mode.labelPerson": "Stop mode for the participant round", "mode.labelGroup": "Stop mode for the group round",
+    "drawer.title": "Prizes", "drawer.close": "Close", "drawer.empty": "No prizes yet.", "drawer.emptyLink": "Add prizes",
+    "hints.title": "Remote and controller keys", "hints.stage": "While drawing", "hints.reveal": "When a winner appears", "hints.customize": "Customize keys",
+    "reason.noPeople": "No participants yet.", "reason.noPeopleLink": "Add or import participants",
+    "reason.noPrizes": "No prizes yet.", "reason.noPrizesLink": "Add or import prizes",
+    "reason.allDone": "Every prize has been claimed.", "reason.allDoneLink": "View and export results",
+    "reason.prizeOut": "This prize is out. Pick another one from the list.",
+    "reason.poolEmpty": "Every participant has already been drawn.", "reason.poolEmptyLink": "Let winners win again",
+    "reveal.congrats": "Congratulations to", "reveal.gets": "takes home", "reveal.claim": "Accept", "reveal.void": "Forfeit", "reveal.redraw": "Redraw", "reveal.cancel": "Cancel",
+
+    "action.draw": "Draw / Stop", "action.prevPrize": "Previous prize", "action.nextPrize": "Next prize", "action.mode": "Switch stop mode",
+    "action.prizes": "Open prize list", "action.hints": "Show key hints", "action.claim": "Accept", "action.void": "Forfeit", "action.redraw": "Redraw", "action.cancel": "Cancel / close panel",
+    "key.space": "Space", "pad.name": "Pad",
+    "pad.connected": "Controller connected: {name}", "pad.disconnected": "Controller disconnected.",
+    "pad.status": "Controller detected: {name}. Its buttons can be bound below.", "pad.none": "No controller yet. Plug one in and press any button so the browser notices it.",
+    "bind.add": "Add", "bind.press": "Press a key… (Esc cancels)", "bind.addAria": "Add a key for {action}", "bind.remove": "Remove {input} from {action}", "bind.none": "None",
+    "bind.added": "{input} now triggers {action}.", "bind.moved": "{input} moved from {from} to {action}.", "bind.resetDone": "Keys reset to defaults.",
+
+    "prize.add": "Add prize",
+    "prize.note": "This order is the order on stage. Import accepts .xlsx, .xls, .csv, and .json files exported by the old app. Columns: Prize, Qty, Icon (optional), Notes (optional). Rows with the same prize name are merged and their quantities added. A prize whose name already exists is updated, not duplicated.",
+    "prize.col.icon": "Icon", "prize.col.name": "Prize", "prize.col.qty": "Qty", "prize.col.given": "Claimed", "prize.col.desc": "Notes",
+    "prize.empty": "No prizes yet. Add them one by one, or import from Excel.",
+    "prize.up": "Move {name} up", "prize.down": "Move {name} down",
+    "prize.f.titleAdd": "Add prize", "prize.f.titleEdit": "Edit prize", "prize.f.name": "Prize name", "prize.f.qty": "Number of winners", "prize.f.icon": "Icon (emoji, optional)", "prize.f.desc": "Notes (optional)", "prize.f.save": "Save prize",
+    "prize.err.name": "Prize name is required.", "prize.err.qty": "At least 1 winner.", "prize.err.dup": "A prize named \"{name}\" already exists. Just change its quantity.",
+    "prize.warnLess": "{name} was already claimed {given} times, more than the new quantity ({qty}). Existing results are kept.",
+    "prize.delKeep": "{n} results for this prize stay on the Winners page.", "prize.delNever": "This prize has never been drawn.", "prize.delOk": "Delete prize",
+    "prize.exported": "Prize list exported to {file}.",
+    "prize.imp.added": "{n} new prizes", "prize.imp.updated": "{n} updated", "prize.imp.skipped": "{n} empty or zero-quantity rows skipped",
+
+    "part.add": "Add participant",
+    "part.note": "Import adds new participants and skips ones already listed: same ID, or same name and group when there is no ID. Columns: ID/Number, Name, Group (or Division/Location), Sub Group.",
+    "part.search": "Search name, ID, or group", "part.stats": "participants: {active} active, {won} won, {void} forfeited, {excluded} excluded.",
+    "part.col.no": "No", "part.col.code": "ID/Number", "part.col.name": "Name", "part.col.group": "Group", "part.col.sub": "Sub Group", "part.col.status": "Status",
+    "part.empty": "No participants yet. Add them one by one, or import from Excel.", "part.noMatch": "No participants match \"{q}\".",
+    "part.exclude": "Exclude", "part.include": "Include again", "part.excludeAria": "Exclude {name}", "part.includeAria": "Include {name} again",
+    "part.toastExcluded": "{name} was taken out of the draw.", "part.toastIncluded": "{name} is back in the draw.",
+    "part.f.titleAdd": "Add participant", "part.f.titleEdit": "Edit participant", "part.f.name": "Name", "part.f.code": "ID/Number (optional)", "part.f.group": "Group (optional)", "part.f.sub": "Sub group (optional)", "part.f.save": "Save participant",
+    "part.err.name": "Name is required.", "part.err.dupCode": "ID/Number {code} is already used by {name}.", "part.err.dupName": "{name} already exists in this group. Fill in an ID/Number to tell them apart.",
+    "part.delMsg": "The participant is removed from the list. Results already recorded under their name stay.", "part.delOk": "Delete participant",
+    "part.exported": "Participant list exported to {file}.", "part.reading": "Reading {file}…",
+    "part.imp.added": "{n} participants added", "part.imp.dups": "{n} already listed and skipped", "part.imp.blank": "{n} rows without a name skipped",
+
+    "win.backToStage": "Back to the draw", "win.export": "Export results to Excel", "win.empty": "No winners yet. Results appear here once they are accepted or forfeited.",
+    "win.stats": "{claimed} of {qty} prizes claimed.", "win.statsVoid": "{n} forfeited.", "win.count": "{claimed} / {qty} claimed", "win.countGone": "{claimed} claimed (prize since deleted)",
+    "win.undo": "Undo", "win.undoAria": "Undo result for {name}", "win.undoTitle": "Undo result for {name}?", "win.undoOk": "Undo result",
+    "win.undoClaimed": "{name} goes back into the draw and one {prize} becomes available again.", "win.undoVoid": "The forfeit is removed and {name} goes back into the draw.",
+    "win.undone": "Result for {name} undone.", "win.exported": "Results exported to {file}.",
+
+    "set.saved": "Every change is saved automatically.", "set.event": "Event", "set.name": "Event name", "set.sub": "Subtitle", "set.subHint": "Leave empty if not needed.",
+    "set.logo": "Logo", "set.logoPick": "Choose image", "set.logoRemove": "Remove logo", "set.logoHint": "PNG, JPG, WEBP, or SVG. Shrunk automatically to save storage.",
+    "set.noLogo": "No logo yet", "set.logoPreviewAlt": "Logo preview", "set.logoSet": "Logo set.", "set.logoGone": "Logo removed.",
+    "set.display": "Draw display", "set.spinnerLabel": "Spinner type", "set.themeLabel": "Theme", "set.langLabel": "Language",
+    "set.drum": "Drum", "set.drumDesc": "Names roll vertically with one big name in the middle. Easy to read at any number of participants.",
+    "set.wall": "Name wall", "set.wallDesc": "Every name on screen at once; a highlight jumps around and slows onto the winner. People can spot their own name.",
+    "set.wheel": "Wheel", "set.wheelDesc": "The classic spinning wheel. Best for few participants or a group round.",
+    "set.groupFirst": "Draw the group first", "set.groupFirstDesc": "The first spin picks a group, the second picks a name inside that group.",
+    "set.dark": "Dark theme", "set.darkDesc": "For dark rooms and projectors.", "set.light": "Light theme", "set.lightDesc": "For bright rooms or TV screens.",
+    "set.round": "Spin", "set.stopPerson": "Participant round", "set.stopGroup": "Group round", "set.stopGroupOff": "Turn on \"Draw the group first\" under Draw display to use this option.",
+    "set.stopAuto": "Stop automatically", "set.stopAutoDesc": "Stops by itself after the duration below. Press again to stop sooner.",
+    "set.stopManual": "Stop manually", "set.stopManualDesc": "Keeps spinning until you press the button again, for at least the duration below.",
+    "set.duration": "Spin duration", "set.seconds": "{n} seconds", "set.rewin": "Winners can win again", "set.rewinDesc": "Forfeited or excluded participants stay out.",
+    "set.sound": "Sound", "set.soundOn": "Turn sound on", "set.volSpin": "Spin volume", "set.volWin": "Winner volume", "set.testSpin": "Test spin sound", "set.testWin": "Test winner sound",
+    "set.controls": "Remote and controller", "set.controlsNote": "Each action can have several keys. Press Add, then press a keyboard key, a presentation remote button, or a gamepad button. Presentation remotes usually send Page Up, Page Down, or arrow keys.", "set.bindReset": "Reset to defaults",
+    "set.data": "Data", "set.dataNote": "All data lives in this computer's browser. To move to another computer, back up here and restore on the other one.",
+    "set.backup": "Back up all data", "set.restore": "Restore from backup", "set.sample": "Load sample data", "set.clearLog": "Delete all results", "set.reset": "Delete all data",
+    "set.backedUp": "Backup saved to {file}. Copy this file along with index.html.",
+    "set.restoreTitle": "Restore from backup?", "set.restoreMsg": "All current data is replaced with the contents of \"{file}\": {people} participants, {prizes} prizes, {results} results.", "set.restoreOk": "Replace with backup", "set.restored": "Data restored from backup.",
+    "set.sampleTitle": "Load sample data?", "set.sampleMsg": "Participants, prizes, and results are replaced with 240 sample participants and 4 sample prizes. Good for a rehearsal.", "set.sampleOk": "Replace with sample data", "set.sampleDone": "Sample data loaded.",
+    "set.clearTitle": "Delete all results?", "set.clearMsg": "{n} results are deleted and every participant goes back into the draw. Participants and prizes stay. Export the results first if you need an archive.", "set.clearOk": "Delete results", "set.cleared": "Results deleted.",
+    "set.resetTitle": "Delete all data?", "set.resetMsg": "Participants, prizes, results, event name, and logo are removed from this browser. Display and sound settings stay.", "set.resetOk": "Delete all data", "set.resetDone": "All data deleted.",
+
+    "col.no": "No", "col.code": "ID/Number", "col.name": "Name", "col.group": "Group", "col.sub": "Sub Group", "col.prize": "Prize", "col.status": "Status", "col.time": "Time",
+    "col.qty": "Qty", "col.given": "Claimed", "col.left": "Left", "col.icon": "Icon", "col.desc": "Notes",
+    "sheet.winners": "Winners", "sheet.summary": "Prize Summary", "sheet.remaining": "Not Yet Won", "sheet.participants": "Participants", "sheet.prizes": "Prizes",
+    "file.results": "draw-results", "file.participants": "participants", "file.prizes": "prizes",
+    "sample.person": "Participant", "sample.group": "Group", "sample.prize": "Sample Prize", "sample.grand": "Sample Grand Prize",
+
+    "err.fullscreen": "The browser refused full screen. Press F11 instead.", "err.noXlsx": "The Excel library did not load, so Excel import and export are unavailable. Open the built dist/index.html file.",
+    "err.storageFull": "Browser storage is full. Remove the logo or back up your data, then try again. The last change was not saved.",
+    "err.notImage": "\"{file}\" is not an image.", "err.imageOpen": "\"{file}\" could not be opened as an image.",
+    "err.backupInvalid": "\"{file}\" is not a valid backup file.", "err.backupNotOurs": "\"{file}\" is not a Lucky Draw backup.",
+    "err.noHeaders": "none", "err.what.name": "name", "err.what.prize": "prize",
+    "err.missingCol": "No {what} column found in sheet \"{sheet}\". Columns present: {found}. Title the column {hint}.",
+    "err.notSheet": "\"{file}\" is not an Excel or CSV file. Use .xlsx, .xls, or .csv.", "err.unreadable": "\"{file}\" could not be read. It may be damaged or password protected.",
+    "err.noSheets": "The file has no sheets.", "err.sheetEmpty": "Sheet \"{sheet}\" is empty.", "err.noNames": "No names in column \"{col}\".",
+    "err.sheetSource": "sheet \"{sheet}\"", "err.noPrizes": "No prize with a quantity above 0 in {source}.",
+    "err.badJson": "\"{file}\" is not valid JSON.", "err.noPrizeList": "\"{file}\" has no prize list.", "err.readFail": "\"{file}\" could not be read: {msg}",
+  },
+};
+
+let LANG = "id";
+
+function t(key, vars) {
+  let s = I18N[LANG][key] ?? I18N.id[key] ?? key;
+  if (vars) s = s.replace(/\{(\w+)\}/g, (_, k) => (k in vars ? vars[k] : "{" + k + "}"));
+  return s;
+}
+
+/** Like t(), with n filled in and the ".one" form used when n is 1 (English needs it). */
+const tn = (key, n, vars) => t(n === 1 && (I18N[LANG][key + ".one"] || I18N.id[key + ".one"]) ? key + ".one" : key, { n, ...vars });
+
+function setLang(lang) {
+  LANG = I18N[lang] ? lang : "id";
+  document.documentElement.lang = LANG;
+}
+
+/** Fills every [data-i18n] text and [data-i18n-attr="attr:key,..."] attribute. */
+function applyI18n(root = document) {
+  root.querySelectorAll("[data-i18n]").forEach((n) => (n.textContent = t(n.dataset.i18n)));
+  root.querySelectorAll("[data-i18n-attr]").forEach((n) => {
+    for (const pair of n.dataset.i18nAttr.split(",")) {
+      const [attr, key] = pair.split(":");
+      n.setAttribute(attr, t(key));
+    }
+  });
+}

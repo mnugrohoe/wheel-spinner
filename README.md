@@ -25,7 +25,11 @@ Data tersimpan di browser komputer itu. Untuk pindah komputer: **Pengaturan > Ca
 | Papan nama | Ratusan peserta. Semua nama tampil, sorotan melompat lalu melambat ke pemenang. |
 | Roda | Peserta sedikit atau putaran grup. |
 
-### Tombol remote dan keyboard (halaman Undian)
+Layar Undian memenuhi seluruh layar. Daftar hadiah ada di tombol **Hadiah** (panel geser), petunjuk tombol di tombol **?**, dan halaman lain di **Menu**. Bahasa Indonesia atau English dipilih di Menu atau Pengaturan. Tombol **Berhenti auto / manual** di bawah layar mengatur cara berhenti; putaran grup dan putaran peserta punya pengaturan sendiri (putaran grup aktif bila "Undi grup dulu" menyala).
+
+### Tombol remote, keyboard, dan gamepad (halaman Undian)
+
+Semua tombol bisa diubah di **Pengaturan > Remote dan controller**: tekan Tambah, lalu tekan tombol keyboard, remote presentasi, atau gamepad. Bawaan:
 
 | Tombol | Aksi |
 |--------|------|

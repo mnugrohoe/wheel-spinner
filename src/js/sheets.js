@@ -6,15 +6,16 @@ const normKey = (v) => String(v ?? "").trim().toLowerCase().replace(/[^a-z0-9]/g
 const cleanCell = (v) => String(v ?? "").replace(/\s+/g, " ").trim();
 
 // Header spellings accepted on import, compared after normKey(): "ID/Nomor", "id_nomor" and "IDNOMOR" all match.
+// Indonesian and English headers both work, whatever language the app is showing.
 const COLUMNS = {
-  code: ["idnomor", "id", "nomor", "nopeserta", "nomorpeserta", "idpeserta", "nik", "nip", "npk", "kode", "code", "employeeid"],
+  code: ["idnomor", "idnumber", "id", "nomor", "number", "nopeserta", "nomorpeserta", "idpeserta", "participantid", "nik", "nip", "npk", "kode", "code", "employeeid"],
   name: ["nama", "name", "namalengkap", "namapeserta", "peserta", "fullname", "participant"],
   group: ["grup", "group", "divisigrup", "divisi", "division", "departemen", "department", "dept", "bagian", "lokasi", "loc", "location", "site", "area"],
   subGroup: ["subgrup", "subgroup", "sublokasi", "subloc", "sublocation", "unit", "seksi", "section"],
-  prize: ["hadiah", "namahadiah", "prize", "doorprize", "nama", "name", "item"],
+  prize: ["hadiah", "namahadiah", "prize", "prizename", "doorprize", "nama", "name", "item"],
   qty: ["jumlah", "qty", "jml", "stok", "kuota", "quantity", "total", "jumlahpemenang"],
   icon: ["ikon", "icon", "emoji"],
-  desc: ["keterangan", "deskripsi", "description", "desc", "catatan"],
+  desc: ["keterangan", "deskripsi", "description", "desc", "catatan", "notes", "note"],
 };
 
 function headersOf(rows) {
@@ -32,39 +33,39 @@ function findColumn(headers, accepted) {
 }
 
 function missingColumn(what, sheet, headers, hint) {
-  const found = headers.length ? headers.join(", ") : "tidak ada";
-  return new ImportError(`Kolom ${what} tidak ditemukan di sheet "${sheet}". Kolom yang ada: ${found}. Beri judul kolom ${hint}.`);
+  const found = headers.length ? headers.join(", ") : t("err.noHeaders");
+  return new ImportError(t("err.missingCol", { what, sheet, found, hint }));
 }
 
 /** Reads a user-picked file into a SheetJS workbook. */
 async function readWorkbook(file) {
   const ext = (file.name.split(".").pop() || "").toLowerCase();
   if (!["xlsx", "xls", "csv"].includes(ext)) {
-    throw new ImportError(`"${file.name}" bukan file Excel atau CSV. Pakai .xlsx, .xls, atau .csv.`);
+    throw new ImportError(t("err.notSheet", { file: file.name }));
   }
-  if (!window.XLSX) throw new ImportError("Pustaka Excel tidak termuat. Pakai file dist/index.html hasil build.");
+  if (!window.XLSX) throw new ImportError(t("err.noXlsx"));
   const buf = await file.arrayBuffer();
   try {
     // Read CSV as UTF-8 so accented names survive; Excel files carry their own encoding.
     return XLSX.read(buf, { type: "array", codepage: 65001 });
   } catch {
-    throw new ImportError(`"${file.name}" tidak bisa dibaca. File mungkin rusak atau dikunci kata sandi.`);
+    throw new ImportError(t("err.unreadable", { file: file.name }));
   }
 }
 
 function sheetRows(wb, hints) {
   const name = wb.SheetNames.find((s) => hints.some((h) => normKey(s).includes(h))) || wb.SheetNames[0];
-  if (!name) throw new ImportError("File tidak berisi sheet apa pun.");
+  if (!name) throw new ImportError(t("err.noSheets"));
   const rows = XLSX.utils.sheet_to_json(wb.Sheets[name], { defval: "", raw: false });
   return { name, rows };
 }
 
 /** Rows → participants. Returns plain records without ids; the store assigns ids and skips duplicates. */
 function parseParticipantRows(rows, sheet) {
-  if (!rows.length) throw new ImportError(`Sheet "${sheet}" kosong.`);
+  if (!rows.length) throw new ImportError(t("err.sheetEmpty", { sheet }));
   const headers = headersOf(rows);
   const nameCol = findColumn(headers, COLUMNS.name);
-  if (!nameCol) throw missingColumn("nama", sheet, headers, `"Nama"`);
+  if (!nameCol) throw missingColumn(t("err.what.name"), sheet, headers, `"${t("col.name")}"`);
   const codeCol = findColumn(headers, COLUMNS.code);
   const groupCol = findColumn(headers, COLUMNS.group);
   const subCol = findColumn(headers, COLUMNS.subGroup);
@@ -83,15 +84,15 @@ function parseParticipantRows(rows, sheet) {
       subGroup: subCol ? cleanCell(row[subCol]) : "",
     });
   }
-  if (!items.length) throw new ImportError(`Tidak ada nama di kolom "${nameCol}".`);
+  if (!items.length) throw new ImportError(t("err.noNames", { col: nameCol }));
   return { items, blank };
 }
 
 function parsePrizeRows(rows, sheet) {
-  if (!rows.length) throw new ImportError(`Sheet "${sheet}" kosong.`);
+  if (!rows.length) throw new ImportError(t("err.sheetEmpty", { sheet }));
   const headers = headersOf(rows);
   const nameCol = findColumn(headers, COLUMNS.prize);
-  if (!nameCol) throw missingColumn("hadiah", sheet, headers, `"Hadiah"`);
+  if (!nameCol) throw missingColumn(t("err.what.prize"), sheet, headers, `"${t("col.prize")}"`);
   const qtyCol = findColumn(headers, COLUMNS.qty);
   const iconCol = findColumn(headers, COLUMNS.icon);
   const descCol = findColumn(headers, COLUMNS.desc);
@@ -102,7 +103,7 @@ function parsePrizeRows(rows, sheet) {
       icon: iconCol ? cleanCell(row[iconCol]) : "",
       desc: descCol ? cleanCell(row[descCol]) : "",
     })),
-    `sheet "${sheet}"`
+    t("err.sheetSource", { sheet })
   );
 }
 
@@ -124,7 +125,7 @@ function normalizePrizeList(list, source) {
     else byName.set(key, { name, qty, icon: cleanCell(raw.icon).slice(0, 8), desc: cleanCell(raw.desc) });
   }
   const items = [...byName.values()];
-  if (!items.length) throw new ImportError(`Tidak ada hadiah dengan jumlah di atas 0 di ${source}.`);
+  if (!items.length) throw new ImportError(t("err.noPrizes", { source }));
   return { items, skipped };
 }
 
@@ -134,11 +135,11 @@ async function readPrizeFile(file) {
     try {
       data = JSON.parse(await file.text());
     } catch {
-      throw new ImportError(`"${file.name}" bukan JSON yang valid.`);
+      throw new ImportError(t("err.badJson", { file: file.name }));
     }
     // Accepts a bare array (old app export), { prizes: [...] }, or a full backup.
     const list = Array.isArray(data) ? data : data.prizes || (data.data && data.data.prizes);
-    if (!Array.isArray(list)) throw new ImportError(`"${file.name}" tidak berisi daftar hadiah.`);
+    if (!Array.isArray(list)) throw new ImportError(t("err.noPrizeList", { file: file.name }));
     return normalizePrizeList(list, `"${file.name}"`);
   }
   const wb = await readWorkbook(file);
@@ -163,49 +164,47 @@ function sheetFrom(rows, header) {
   return ws;
 }
 
-const PARTICIPANT_HEADER = ["ID/Nomor", "Nama", "Grup", "Sub Grup"];
-const participantRow = (p) => ({ "ID/Nomor": p.code, Nama: p.name, Grup: p.group, "Sub Grup": p.subGroup });
+// Exported headers follow the app language; the importer reads both languages back.
+const participantHeader = () => [t("col.code"), t("col.name"), t("col.group"), t("col.sub")];
+const participantRow = (p) => ({ [t("col.code")]: p.code, [t("col.name")]: p.name, [t("col.group")]: p.group, [t("col.sub")]: p.subGroup });
+const prizeHeader = () => [t("col.prize"), t("col.qty"), t("col.icon"), t("col.desc")];
 
 function exportResultsWorkbook(s) {
   const wb = XLSX.utils.book_new();
   const order = new Map(s.prizes.map((p, i) => [p.id, i]));
   const sorted = s.winners.slice().sort((a, b) => (order.get(a.prizeId) ?? 1e9) - (order.get(b.prizeId) ?? 1e9) || a.at.localeCompare(b.at));
 
+  const cols = ["col.no", "col.code", "col.name", "col.group", "col.sub", "col.prize", "col.status", "col.time"].map((k) => t(k));
   XLSX.utils.book_append_sheet(
     wb,
     sheetFrom(
-      sorted.map((w, i) => ({
-        No: i + 1,
-        "ID/Nomor": w.code,
-        Nama: w.name,
-        Grup: w.group,
-        "Sub Grup": w.subGroup,
-        Hadiah: w.prizeName,
-        Status: w.status === "claimed" ? "Diterima" : "Hangus",
-        Waktu: formatTime(w.at),
-      })),
-      ["No", "ID/Nomor", "Nama", "Grup", "Sub Grup", "Hadiah", "Status", "Waktu"]
+      sorted.map((w, i) => {
+        const vals = [i + 1, w.code, w.name, w.group, w.subGroup, w.prizeName, w.status === "claimed" ? t("status.claimed") : t("status.void"), formatTime(w.at)];
+        return Object.fromEntries(cols.map((c, j) => [c, vals[j]]));
+      }),
+      cols
     ),
-    "Pemenang"
+    t("sheet.winners")
   );
 
+  const sumCols = [t("col.prize"), t("col.qty"), t("col.given"), t("col.left")];
   XLSX.utils.book_append_sheet(
     wb,
     sheetFrom(
       s.prizes.map((p) => {
         const given = claimedCount(p.id);
-        return { Hadiah: p.name, Jumlah: p.qty, Diterima: given, Sisa: Math.max(0, p.qty - given) };
+        return { [sumCols[0]]: p.name, [sumCols[1]]: p.qty, [sumCols[2]]: given, [sumCols[3]]: Math.max(0, p.qty - given) };
       }),
-      ["Hadiah", "Jumlah", "Diterima", "Sisa"]
+      sumCols
     ),
-    "Rekap Hadiah"
+    t("sheet.summary")
   );
 
   // Same headers the importer reads, so this sheet can be the participant list for a next round.
   const pool = drawPool();
-  XLSX.utils.book_append_sheet(wb, sheetFrom(pool.map(participantRow), PARTICIPANT_HEADER), "Belum Menang");
+  XLSX.utils.book_append_sheet(wb, sheetFrom(pool.map(participantRow), participantHeader()), t("sheet.remaining"));
 
-  const filename = `hasil-undian_${fileStamp()}.xlsx`;
+  const filename = `${t("file.results")}_${fileStamp()}.xlsx`;
   XLSX.writeFile(wb, filename);
   return filename;
 }
@@ -213,25 +212,27 @@ function exportResultsWorkbook(s) {
 function exportParticipantsWorkbook(s) {
   const wb = XLSX.utils.book_new();
   const status = participantStatusMap();
-  const rows = s.participants.map((p) => ({ ...participantRow(p), Status: STATUS_LABEL[status.get(p.id)] }));
-  XLSX.utils.book_append_sheet(wb, sheetFrom(rows, [...PARTICIPANT_HEADER, "Status"]), "Peserta");
-  const filename = `peserta_${fileStamp()}.xlsx`;
+  const statusCol = t("col.status");
+  const rows = s.participants.map((p) => ({ ...participantRow(p), [statusCol]: statusLabel(status.get(p.id)) }));
+  XLSX.utils.book_append_sheet(wb, sheetFrom(rows, [...participantHeader(), statusCol]), t("sheet.participants"));
+  const filename = `${t("file.participants")}_${fileStamp()}.xlsx`;
   XLSX.writeFile(wb, filename);
   return filename;
 }
 
 function exportPrizesWorkbook(s) {
   const wb = XLSX.utils.book_new();
-  const rows = s.prizes.map((p) => ({ Hadiah: p.name, Jumlah: p.qty, Ikon: p.icon, Keterangan: p.desc }));
-  XLSX.utils.book_append_sheet(wb, sheetFrom(rows, ["Hadiah", "Jumlah", "Ikon", "Keterangan"]), "Hadiah");
-  const filename = `hadiah_${fileStamp()}.xlsx`;
+  const h = prizeHeader();
+  const rows = s.prizes.map((p) => ({ [h[0]]: p.name, [h[1]]: p.qty, [h[2]]: p.icon, [h[3]]: p.desc }));
+  XLSX.utils.book_append_sheet(wb, sheetFrom(rows, h), t("sheet.prizes"));
+  const filename = `${t("file.prizes")}_${fileStamp()}.xlsx`;
   XLSX.writeFile(wb, filename);
   return filename;
 }
 
 function downloadTemplate() {
   const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([PARTICIPANT_HEADER]), "Peserta");
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["Hadiah", "Jumlah", "Ikon", "Keterangan"]]), "Hadiah");
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([participantHeader()]), t("sheet.participants"));
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([prizeHeader()]), t("sheet.prizes"));
   XLSX.writeFile(wb, "template-lucky-draw.xlsx");
 }

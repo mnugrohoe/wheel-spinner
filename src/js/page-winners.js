@@ -8,7 +8,7 @@ function renderWinners() {
   $("win-export").disabled = !has && !state.participants.length;
   const voided = state.winners.length - totalClaimed();
   $("win-stats").textContent = has
-    ? `${totalClaimed()} dari ${totalQty()} hadiah sudah diterima` + (voided ? `, ${voided} hangus.` : ".")
+    ? t("win.stats", { claimed: totalClaimed(), qty: totalQty() }) + (voided ? " " + t("win.statsVoid", { n: voided }) : "")
     : "";
 
   const byPrize = new Map();
@@ -37,10 +37,10 @@ function renderWinners() {
             "div",
             null,
             el("p", { class: "log-name", text: w.name }),
-            el("p", { class: "log-meta" }, joinMeta(w.code, w.group, w.subGroup), w.status === "void" ? el("span", { class: "status status-void", text: " Hangus" }) : null)
+            el("p", { class: "log-meta" }, joinMeta(w.code, w.group, w.subGroup), w.status === "void" ? el("span", { class: "status status-void", text: " " + t("status.void") }) : null)
           ),
           el("span", { class: "log-time", text: formatTime(w.at) }),
-          el("button", { type: "button", class: "btn btn-sm", "aria-label": `Batalkan hasil ${w.name}`, onclick: () => undoWinner(w), text: "Batalkan" })
+          el("button", { type: "button", class: "btn btn-sm", "aria-label": t("win.undoAria", { name: w.name }), onclick: () => undoWinner(w), text: t("win.undo") })
         )
       );
     });
@@ -52,7 +52,7 @@ function renderWinners() {
           "div",
           { class: "log-head" },
           el("h3", null, icon ? icon + " " : "", title),
-          el("span", { class: "count", text: prize ? `${claimed} / ${prize.qty} diterima` : `${claimed} diterima (hadiah sudah dihapus)` })
+          el("span", { class: "count", text: prize ? t("win.count", { claimed, qty: prize.qty }) : t("win.countGone", { claimed }) })
         ),
         list
       )
@@ -62,18 +62,15 @@ function renderWinners() {
 
 async function undoWinner(w) {
   const ok = await confirmDialog({
-    title: `Batalkan hasil ${w.name}?`,
-    message:
-      w.status === "claimed"
-        ? `${w.name} kembali ke undian dan satu ${w.prizeName} kembali tersedia.`
-        : `Status hangus dihapus dan ${w.name} kembali ke undian.`,
-    ok: "Batalkan hasil",
+    title: t("win.undoTitle", { name: w.name }),
+    message: t(w.status === "claimed" ? "win.undoClaimed" : "win.undoVoid", { name: w.name, prize: w.prizeName }),
+    ok: t("win.undoOk"),
   });
   if (!ok) return;
   update((s) => {
     s.winners = s.winners.filter((x) => x.id !== w.id);
   });
-  toast("ok", `Hasil ${w.name} dibatalkan.`);
+  toast("ok", t("win.undone", { name: w.name }));
 }
 
-$("win-export").addEventListener("click", () => toast("ok", `Hasil diekspor ke ${exportResultsWorkbook(state)}.`));
+$("win-export").addEventListener("click", () => toast("ok", t("win.exported", { file: exportResultsWorkbook(state) })));

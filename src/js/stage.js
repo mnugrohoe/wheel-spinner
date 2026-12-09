@@ -1,9 +1,7 @@
-/* The draw page: spinner engine, countdown, winner reveal, and the side rail. */
-
-const NO_GROUP = "Tanpa grup";
+/* The draw page: spinner engine, winner reveal, and the prize list. */
 
 const draw = {
-  phase: "idle", // idle | countdown | spinning | stopping | landed | reveal
+  phase: "idle", // idle | spinning | stopping | landed | reveal
   spinner: null,
   kind: null,
   itemsKey: null,
@@ -22,7 +20,11 @@ const draw = {
 };
 
 const isBusy = () => draw.phase !== "idle";
-const groupOf = (p) => p.group || NO_GROUP;
+const groupOf = (p) => p.group || t("stage.noGroup");
+
+/** Group round and participant round stop independently; this is the one for the round on screen. */
+const stopModeKey = () => (draw.groupStage ? "stopGroup" : "stopPerson");
+const stopMode = () => state.settings[stopModeKey()];
 
 function mountSpinner() {
   const want = state.settings.spinner;
@@ -39,10 +41,10 @@ function buildItems() {
   if (state.settings.groupFirst && !draw.activeGroup) {
     const counts = new Map();
     pool.forEach((p) => counts.set(groupOf(p), (counts.get(groupOf(p)) || 0) + 1));
-    const items = [...counts.keys()].sort((a, b) => a.localeCompare(b, "id")).map((g) => ({
+    const items = [...counts.keys()].sort((a, b) => a.localeCompare(b, LANG)).map((g) => ({
       key: "g:" + g,
       label: g,
-      sub: counts.get(g) + " peserta",
+      sub: tn("stage.groupCount", counts.get(g)),
       group: g,
     }));
     return { groupStage: true, items };
@@ -56,12 +58,12 @@ function buildItems() {
 
 /** Why the draw button cannot be pressed right now, with where to fix it. Null when ready. */
 function blockReason() {
-  if (!state.participants.length) return { text: "Belum ada peserta.", href: "#peserta", link: "Tambah atau impor peserta" };
-  if (!state.prizes.length) return { text: "Belum ada hadiah.", href: "#hadiah", link: "Tambah atau impor hadiah" };
-  if (!state.prizes.some((p) => remainingOf(p) > 0)) return { text: "Semua hadiah sudah diterima pemenangnya.", href: "#pemenang", link: "Lihat dan ekspor hasil" };
+  if (!state.participants.length) return { text: t("reason.noPeople"), href: "#peserta", link: t("reason.noPeopleLink") };
+  if (!state.prizes.length) return { text: t("reason.noPrizes"), href: "#hadiah", link: t("reason.noPrizesLink") };
+  if (!state.prizes.some((p) => remainingOf(p) > 0)) return { text: t("reason.allDone"), href: "#pemenang", link: t("reason.allDoneLink") };
   const prize = activePrize();
-  if (!prize || remainingOf(prize) === 0) return { text: "Hadiah ini sudah habis. Pilih hadiah lain di daftar." };
-  if (!drawPool().length) return { text: "Semua peserta sudah terundi.", href: "#pengaturan", link: "Izinkan pemenang menang lagi" };
+  if (!prize || remainingOf(prize) === 0) return { text: t("reason.prizeOut") };
+  if (!drawPool().length) return { text: t("reason.poolEmpty"), href: "#pengaturan", link: t("reason.poolEmptyLink") };
   return null;
 }
 
@@ -94,13 +96,13 @@ function renderDraw() {
   $("stage-kicker").textContent = !prize
     ? "Lucky Draw"
     : draw.groupStage
-      ? "Putaran grup untuk"
+      ? t("stage.kickerGroup")
       : draw.activeGroup
-        ? `Mengundi di ${draw.activeGroup}`
-        : "Mengundi hadiah";
+        ? t("stage.kickerIn", { group: draw.activeGroup })
+        : t("stage.kickerPrize");
   $("stage-icon").textContent = prize && prize.icon ? prize.icon : "";
   $("stage-prize").textContent = prize ? prize.name : state.event.name || "Lucky Draw";
-  $("stage-meta").textContent = prize ? joinMeta(`Sisa ${remainingOf(prize)} dari ${prize.qty}`, prize.desc) : "";
+  $("stage-meta").textContent = prize ? joinMeta(t("stage.left", { left: remainingOf(prize), qty: prize.qty }), prize.desc) : "";
 
   // Spinner or empty state
   const empty = reason && !isBusy() && !draw.items.length;
@@ -119,25 +121,24 @@ function renderDraw() {
     const key = draw.kind + "|" + draw.items.map((i) => i.key).join(",");
     if (!isBusy() && key !== draw.itemsKey) {
       draw.itemsKey = key;
-      draw.spinner.setItems(draw.items, draw.groupStage ? "Siap mengundi grup" : "Siap diundi");
+      draw.spinner.setItems(draw.items, t(draw.groupStage ? "stage.readyGroup" : "stage.ready"));
     }
   }
 
   const showTicker = !empty && draw.spinner && draw.spinner.showsTicker;
   $("ticker").hidden = !showTicker;
   if (showTicker && !isBusy()) {
-    setTicker(null, draw.groupStage ? "Siap mengundi grup" : "Siap diundi", draw.items.length + (draw.groupStage ? " grup" : " peserta di putaran"));
+    setTicker(null, t(draw.groupStage ? "stage.readyGroup" : "stage.ready"), tn(draw.groupStage ? "stage.tickerGroups" : "stage.tickerPeople", draw.items.length));
   }
 
   // Draw button
   const btn = $("btn-draw");
   const labels = {
-    idle: draw.groupStage ? "Putar grup" : "Putar",
-    countdown: "Bersiap…",
-    spinning: draw.stopRequested ? "Berhenti…" : "Stop",
-    stopping: "Berhenti…",
-    landed: draw.groupStage ? "Grup terpilih" : "Terpilih",
-    reveal: "Putar",
+    idle: t(draw.groupStage ? "draw.group" : "draw.spin"),
+    spinning: draw.stopRequested ? t("draw.stopping") : t("draw.stop"),
+    stopping: t("draw.stopping"),
+    landed: t(draw.groupStage ? "draw.landedGroup" : "draw.landed"),
+    reveal: t("draw.spin"),
   };
   btn.textContent = labels[draw.phase];
   btn.dataset.phase = draw.phase;
@@ -145,15 +146,20 @@ function renderDraw() {
 
   let hint = "";
   if (reason && draw.phase === "idle") hint = reason.text;
-  else if (draw.phase === "spinning" && state.settings.stopMode === "manual" && !draw.stopRequested) hint = "Tekan Stop atau Spasi untuk menghentikan.";
-  else if (draw.phase === "idle") hint = "Tekan Spasi, Enter, atau tombol remote untuk memutar.";
+  else if (draw.phase === "spinning" && stopMode() === "manual" && !draw.stopRequested) hint = t("draw.hintManual");
   $("draw-hint").textContent = hint;
   $("btn-change-group").hidden = !draw.activeGroup || isBusy();
 
-  renderRail();
+  // The stop-mode toggle edits the round on screen: the group round or the participant round.
+  $("mode-seg").setAttribute("aria-label", t(draw.groupStage ? "mode.labelGroup" : "mode.labelPerson"));
+  for (const b of $("mode-seg").querySelectorAll("button")) {
+    b.setAttribute("aria-pressed", String(b.dataset.mode === stopMode()));
+    b.disabled = isBusy();
+  }
+  renderPrizeList();
 }
 
-function renderRail() {
+function renderPrizeList() {
   const list = $("rail-prizes");
   list.textContent = "";
   $("rail-prizes-empty").hidden = state.prizes.length > 0;
@@ -174,23 +180,8 @@ function renderRail() {
           },
           el("span", { class: "pick-icon", "aria-hidden": "true", text: p.icon || "" }),
           el("span", { class: "pick-name", text: p.name }),
-          el("span", { class: "pick-count", text: left === 0 ? "Habis" : `${left} / ${p.qty}` })
+          el("span", { class: "pick-count", text: left === 0 ? t("stage.out") : `${left} / ${p.qty}` })
         )
-      )
-    );
-  }
-
-  const recent = state.winners.slice(-6).reverse();
-  const wl = $("rail-winners");
-  wl.textContent = "";
-  $("rail-winners-empty").hidden = recent.length > 0;
-  for (const w of recent) {
-    wl.append(
-      el(
-        "li",
-        { class: w.status === "void" ? "is-void" : "" },
-        el("p", { class: "mini-name", text: w.name }),
-        el("p", { class: "mini-prize", text: w.status === "void" ? `Hangus, ${w.prizeName}` : w.prizeName })
       )
     );
   }
@@ -206,32 +197,14 @@ function onDrawButton() {
   }
 }
 
-function startDraw({ skipCountdown = false } = {}) {
+function startDraw() {
   if (draw.phase !== "idle" || blockReason() || !draw.items.length) return;
   Sound.unlock();
+  closeOverlays();
   draw.target = randomInt(draw.items.length);
   draw.spinner.start();
   draw.stopRequested = false;
-  if (state.settings.countdown && !skipCountdown && !prefersReducedMotion()) runCountdown(3);
-  else beginSpin();
-}
-
-function runCountdown(n) {
-  const box = $("countdown");
-  if (n === 0) {
-    box.hidden = true;
-    beginSpin();
-    return;
-  }
-  draw.phase = "countdown";
-  renderDraw();
-  box.hidden = false;
-  // Replace the number node so its CSS animation restarts.
-  const old = $("countdown-num");
-  const num = el("p", { class: "countdown-num", id: "countdown-num", text: String(n) });
-  old.replaceWith(num);
-  Sound.countdown(n);
-  setTimeout(() => runCountdown(n - 1), 900);
+  beginSpin();
 }
 
 function beginSpin() {
@@ -266,7 +239,7 @@ function frame(now) {
     draw.p += draw.v * dt;
     const elapsed = (now - draw.startedAt) / 1000;
     const duration = reduced ? Math.min(state.settings.duration, 1.2) : state.settings.duration;
-    const auto = state.settings.stopMode === "auto";
+    const auto = stopMode() === "auto";
     if ((auto && elapsed >= duration) || (draw.stopRequested && elapsed >= (auto ? Math.min(1.2, duration) : duration))) {
       beginStop(now);
     }
@@ -362,13 +335,13 @@ function claimPending() {
   const pend = draw.pending;
   if (!pend) return;
   recordWinner(pend.person, pend.prize, "claimed");
-  let msg = `${pend.person.name} menerima ${pend.prize.name}.`;
+  let msg = t("toast.claimed", { name: pend.person.name, prize: pend.prize.name });
   if (remainingOf(pend.prize) === 0) {
     const next = nextPrizeWithStock(pend.prize.id);
     if (next) {
       update((s) => (s.activePrizeId = next.id));
-      msg += ` ${pend.prize.name} habis, lanjut ke ${next.name}.`;
-    } else msg += " Semua hadiah sudah diterima.";
+      msg += " " + t("toast.prizeOutNext", { prize: pend.prize.name, next: next.name });
+    } else msg += " " + t("toast.allClaimed");
   }
   if (state.settings.groupFirst) draw.activeGroup = null;
   toast("ok", msg);
@@ -379,14 +352,14 @@ function voidPending() {
   const pend = draw.pending;
   if (!pend) return;
   recordWinner(pend.person, pend.prize, "void");
-  toast("ok", `${pend.person.name} hangus. ${pend.prize.name} tetap tersedia, silakan putar lagi.`);
+  toast("ok", t("toast.void", { name: pend.person.name, prize: pend.prize.name }));
   closeReveal();
 }
 
 function redrawPending() {
   if (!draw.pending) return;
   closeReveal();
-  setTimeout(() => startDraw({ skipCountdown: true }), 250);
+  setTimeout(startDraw, 250);
 }
 
 $("btn-draw").addEventListener("click", onDrawButton);
@@ -401,12 +374,6 @@ $("rv-cancel").addEventListener("click", closeReveal);
 revealDialog.addEventListener("cancel", (e) => {
   e.preventDefault();
   closeReveal();
-});
-revealDialog.addEventListener("keydown", (e) => {
-  const k = e.key.toLowerCase();
-  if (k === "c") claimPending();
-  else if (k === "v") voidPending();
-  else if (k === "r") redrawPending();
 });
 
 new ResizeObserver(() => draw.spinner && draw.spinner.resize()).observe($("stage-view"));

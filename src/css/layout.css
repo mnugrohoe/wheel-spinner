@@ -44,10 +44,10 @@ main { flex: 1; padding: 20px clamp(16px, 3vw, 32px) 32px; }
   font-size: 0.875rem;
 }
 
-/* Presenting on a projector: keep the stage and the prize list, drop the admin chrome. */
-:root:fullscreen .nav,
-:root:fullscreen .footer,
-:root:fullscreen .status-line { display: none; }
+/* The draw page is its own full-screen stage; the header and footer belong to the other pages. */
+.is-stage .topbar, .is-stage .footer { display: none; }
+.is-stage, .is-stage body { height: 100%; overflow: hidden; }
+.is-stage main { padding: 0; }
 
 @media (max-width: 720px) {
   .topbar { gap: 10px; }

@@ -5,17 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lucky Draw</title>
 <script>
-  // Apply the saved theme before first paint so the page never flashes the wrong colors.
+  // Apply the saved theme and language before first paint so the page never flashes the wrong ones.
   (function () {
-    var theme = null;
+    var theme = null, lang = "id";
     try {
       var saved = JSON.parse(localStorage.getItem("luckydraw_v4") || "null");
       theme = saved && saved.settings && saved.settings.theme;
+      lang = (saved && saved.settings && saved.settings.lang) || "id";
     } catch (e) {}
     if (theme !== "light" && theme !== "dark") {
       theme = window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
     }
     document.documentElement.setAttribute("data-theme", theme);
+    document.documentElement.lang = lang === "en" ? "en" : "id";
+    if ((location.hash || "#undian") === "#undian") document.documentElement.classList.add("is-stage");
   })();
 </script>
 <style>/*@CSS*/</style>
@@ -23,32 +26,45 @@
 <body>
 <header class="topbar">
   <div class="brand">
-    <img class="brand-logo" id="brand-logo" alt="Logo acara" width="44" height="44" hidden>
+    <img class="brand-logo" id="brand-logo" alt="" width="44" height="44" hidden>
     <div>
       <h1 class="brand-name" id="brand-name">Lucky Draw</h1>
       <p class="brand-sub" id="brand-sub" hidden></p>
     </div>
   </div>
-  <nav class="nav" aria-label="Halaman">
-    <a href="#undian" data-page="undian">Undian</a>
-    <a href="#hadiah" data-page="hadiah">Hadiah</a>
-    <a href="#peserta" data-page="peserta">Peserta</a>
-    <a href="#pemenang" data-page="pemenang">Pemenang</a>
-    <a href="#pengaturan" data-page="pengaturan">Pengaturan</a>
+  <nav class="nav" data-i18n-attr="aria-label:nav.aria">
+    <a href="#undian" data-page="undian" data-i18n="nav.draw"></a>
+    <a href="#hadiah" data-page="hadiah" data-i18n="nav.prizes"></a>
+    <a href="#peserta" data-page="peserta" data-i18n="nav.participants"></a>
+    <a href="#pemenang" data-page="pemenang" data-i18n="nav.winners"></a>
+    <a href="#pengaturan" data-page="pengaturan" data-i18n="nav.settings"></a>
   </nav>
   <div class="quick">
-    <button type="button" class="btn" id="q-sound" aria-pressed="true">Suara aktif</button>
-    <button type="button" class="btn" id="q-theme">Tema terang</button>
-    <button type="button" class="btn" id="q-full">Layar penuh</button>
+    <button type="button" class="btn" data-act="sound"></button>
+    <button type="button" class="btn" data-act="theme"></button>
+    <button type="button" class="btn" data-act="lang"></button>
+    <button type="button" class="btn" data-act="full"></button>
   </div>
   <p class="status-line" id="status-line"></p>
 </header>
 
 <main id="main">
-  <!-- ======================= UNDIAN ======================= -->
-  <section class="page" id="page-undian" aria-labelledby="stage-prize">
-    <div class="draw-layout">
-      <div class="stage">
+  <!-- ======================= UNDIAN (full screen stage) ======================= -->
+  <section class="page page-stage" id="page-undian" data-i18n-attr="aria-label:nav.draw">
+    <div class="stage">
+      <div class="stage-top">
+        <div class="stage-brand">
+          <img class="stage-logo" id="stage-logo" alt="" hidden>
+          <span class="stage-brand-name" id="stage-brand-name"></span>
+        </div>
+        <div class="stage-tools" data-i18n-attr="aria-label:stage.tools">
+          <button type="button" class="tool" id="btn-prizes" aria-expanded="false" aria-controls="prize-drawer" data-i18n="stage.prizes"></button>
+          <button type="button" class="tool tool-icon" id="btn-hints" aria-expanded="false" aria-controls="hint-panel" data-i18n-attr="aria-label:stage.hintsAria">?</button>
+          <button type="button" class="tool" id="btn-menu" aria-expanded="false" aria-controls="stage-menu" data-i18n="stage.menu"></button>
+        </div>
+      </div>
+
+      <div class="stage-center">
         <p class="stage-kicker" id="stage-kicker"></p>
         <h2 class="stage-prize"><span class="stage-icon" id="stage-icon" aria-hidden="true"></span><span id="stage-prize">Lucky Draw</span></h2>
         <p class="stage-meta" id="stage-meta"></p>
@@ -63,85 +79,99 @@
           <p class="ticker-name" id="ticker-name"></p>
           <p class="ticker-sub" id="ticker-sub"></p>
         </div>
+      </div>
 
+      <div class="stage-bottom">
         <div class="draw-controls">
-          <button type="button" class="btn-draw" id="btn-draw" data-phase="idle">Putar</button>
-          <button type="button" class="btn btn-quiet" id="btn-change-group" hidden>Ganti grup</button>
+          <div class="seg" id="mode-seg" role="group" data-i18n-attr="aria-label:mode.label">
+            <button type="button" id="mode-auto" data-mode="auto" aria-pressed="true" data-i18n="mode.auto"></button>
+            <button type="button" id="mode-manual" data-mode="manual" aria-pressed="false" data-i18n="mode.manual"></button>
+          </div>
+          <button type="button" class="btn-draw" id="btn-draw" data-phase="idle"></button>
+          <button type="button" class="btn btn-quiet" id="btn-change-group" data-i18n="stage.changeGroup" hidden></button>
         </div>
         <p class="draw-hint" id="draw-hint" aria-live="polite"></p>
       </div>
-
-      <aside class="rail" aria-label="Hadiah dan pemenang terbaru">
-        <section class="panel" aria-labelledby="rail-prizes-title">
-          <h2 class="panel-title" id="rail-prizes-title">Hadiah</h2>
-          <ul class="prize-picker" id="rail-prizes"></ul>
-          <p class="muted" id="rail-prizes-empty" hidden>Belum ada hadiah. <a href="#hadiah">Tambah hadiah</a></p>
-        </section>
-        <section class="panel" aria-labelledby="rail-winners-title">
-          <h2 class="panel-title" id="rail-winners-title">Pemenang terbaru</h2>
-          <ol class="mini-winners" id="rail-winners"></ol>
-          <p class="muted" id="rail-winners-empty">Belum ada pemenang.</p>
-          <a class="link" href="#pemenang">Lihat semua pemenang</a>
-        </section>
-        <section class="panel" aria-labelledby="rail-keys-title">
-          <h2 class="panel-title" id="rail-keys-title">Tombol remote</h2>
-          <p class="keys">
-            <kbd>Spasi</kbd> <kbd>Enter</kbd> <kbd>&rarr;</kbd> <kbd>Page Down</kbd> putar atau stop<br>
-            <kbd>&larr;</kbd> <kbd>&uarr;</kbd> ganti hadiah<br>
-            <kbd>C</kbd> terima, <kbd>V</kbd> hangus, <kbd>R</kbd> undi ulang, <kbd>Esc</kbd> batal
-          </p>
-        </section>
-      </aside>
     </div>
+
+    <!-- Prize list: an overlay that slides in over the stage -->
+    <aside class="drawer" id="prize-drawer" inert data-i18n-attr="aria-label:drawer.title">
+      <div class="drawer-head">
+        <h2 class="panel-title" data-i18n="drawer.title"></h2>
+        <button type="button" class="btn btn-sm" id="drawer-close" data-i18n="drawer.close"></button>
+      </div>
+      <ul class="prize-picker" id="rail-prizes"></ul>
+      <p class="muted" id="rail-prizes-empty" hidden><span data-i18n="drawer.empty"></span> <a href="#hadiah" data-i18n="drawer.emptyLink"></a></p>
+    </aside>
+
+    <!-- Remote and controller hints, built from the current bindings -->
+    <div class="popover hint-panel" id="hint-panel" role="region" data-i18n-attr="aria-label:hints.title" hidden>
+      <h2 class="panel-title" data-i18n="hints.title"></h2>
+      <div id="hint-body"></div>
+      <a class="link" href="#pengaturan" data-i18n="hints.customize"></a>
+    </div>
+
+    <!-- Everything that is not the draw itself -->
+    <nav class="popover stage-menu" id="stage-menu" data-i18n-attr="aria-label:stage.menuAria" hidden>
+      <a href="#hadiah" data-i18n="nav.prizes"></a>
+      <a href="#peserta" data-i18n="nav.participants"></a>
+      <a href="#pemenang" data-i18n="nav.winners"></a>
+      <a href="#pengaturan" data-i18n="nav.settings"></a>
+      <hr>
+      <button type="button" data-act="sound"></button>
+      <button type="button" data-act="theme"></button>
+      <button type="button" data-act="lang"></button>
+      <button type="button" data-act="full"></button>
+    </nav>
   </section>
 
   <!-- ======================= HADIAH ======================= -->
   <section class="page" id="page-hadiah" aria-labelledby="h-hadiah" hidden>
     <div class="page-head">
-      <h2 class="page-title" id="h-hadiah">Hadiah</h2>
+      <h2 class="page-title" id="h-hadiah" data-i18n="nav.prizes"></h2>
       <div class="actions">
-        <button type="button" class="btn btn-primary" id="prize-add">Tambah hadiah</button>
-        <button type="button" class="btn" id="prize-import">Impor dari Excel</button>
-        <button type="button" class="btn" id="prize-export">Ekspor ke Excel</button>
-        <button type="button" class="btn" id="prize-template">Unduh template</button>
+        <button type="button" class="btn btn-primary" id="prize-add" data-i18n="prize.add"></button>
+        <button type="button" class="btn" id="prize-import" data-i18n="common.import"></button>
+        <button type="button" class="btn" id="prize-export" data-i18n="common.export"></button>
+        <button type="button" class="btn" id="prize-template" data-i18n="common.template"></button>
         <input type="file" id="prize-file" accept=".xlsx,.xls,.csv,.json" hidden>
       </div>
     </div>
-    <p class="page-note">Urutan di sini adalah urutan di panggung. Impor menerima .xlsx, .xls, .csv, dan file .json ekspor aplikasi lama. Kolom: Hadiah, Jumlah, Ikon (opsional), Keterangan (opsional). Baris dengan nama hadiah sama digabung jumlahnya. Hadiah yang namanya sudah ada di daftar diperbarui, bukan ditambah dobel.</p>
+    <p class="page-note" data-i18n="prize.note"></p>
     <div class="table-wrap" id="prize-table">
       <table class="table">
         <thead>
           <tr>
-            <th scope="col" class="icon-cell"><span class="sr-only">Ikon</span></th>
-            <th scope="col">Hadiah</th>
-            <th scope="col" class="num">Jumlah</th>
-            <th scope="col" class="num">Diterima</th>
-            <th scope="col">Keterangan</th>
-            <th scope="col"><span class="sr-only">Aksi</span></th>
+            <th scope="col" class="icon-cell"><span class="sr-only" data-i18n="prize.col.icon"></span></th>
+            <th scope="col" data-i18n="prize.col.name"></th>
+            <th scope="col" class="num" data-i18n="prize.col.qty"></th>
+            <th scope="col" class="num" data-i18n="prize.col.given"></th>
+            <th scope="col" data-i18n="prize.col.desc"></th>
+            <th scope="col"><span class="sr-only" data-i18n="common.actions"></span></th>
           </tr>
         </thead>
         <tbody id="prize-tbody"></tbody>
       </table>
     </div>
-    <p class="empty" id="prize-empty" hidden>Belum ada hadiah. Tambah satu per satu, atau impor dari Excel.</p>
+    <p class="empty" id="prize-empty" data-i18n="prize.empty" hidden></p>
   </section>
 
   <!-- ======================= PESERTA ======================= -->
   <section class="page" id="page-peserta" aria-labelledby="h-peserta" hidden>
     <div class="page-head">
-      <h2 class="page-title" id="h-peserta">Peserta</h2>
+      <h2 class="page-title" id="h-peserta" data-i18n="nav.participants"></h2>
       <div class="actions">
-        <button type="button" class="btn btn-primary" id="part-add">Tambah peserta</button>
-        <button type="button" class="btn" id="part-import">Impor dari Excel</button>
-        <button type="button" class="btn" id="part-export">Ekspor ke Excel</button>
-        <button type="button" class="btn" id="part-template">Unduh template</button>
+        <button type="button" class="btn btn-primary" id="part-add" data-i18n="part.add"></button>
+        <button type="button" class="btn" id="part-import" data-i18n="common.import"></button>
+        <button type="button" class="btn" id="part-export" data-i18n="common.export"></button>
+        <button type="button" class="btn" id="part-template" data-i18n="common.template"></button>
         <input type="file" id="part-file" accept=".xlsx,.xls,.csv" hidden>
       </div>
     </div>
-    <p class="page-note">Impor menambahkan peserta baru dan melewati yang sudah ada: ID/Nomor sama, atau nama dan grup sama bila ID kosong. Kolom: ID/Nomor, Nama, Grup (atau Divisi/Lokasi), Sub Grup.</p>
+    <p class="page-note" data-i18n="part.note"></p>
     <div class="toolbar-row">
       <div class="field">
-        <label for="part-search">Cari nama, ID, atau grup</label>
+        <label for="part-search" data-i18n="part.search"></label>
         <input type="search" id="part-search" autocomplete="off">
       </div>
       <p class="stats" id="part-stats"></p>
@@ -150,13 +180,13 @@
       <table class="table">
         <thead>
           <tr>
-            <th scope="col" class="num">No</th>
-            <th scope="col">ID/Nomor</th>
-            <th scope="col">Nama</th>
-            <th scope="col">Grup</th>
-            <th scope="col">Sub Grup</th>
-            <th scope="col">Status</th>
-            <th scope="col"><span class="sr-only">Aksi</span></th>
+            <th scope="col" class="num" data-i18n="part.col.no"></th>
+            <th scope="col" data-i18n="part.col.code"></th>
+            <th scope="col" data-i18n="part.col.name"></th>
+            <th scope="col" data-i18n="part.col.group"></th>
+            <th scope="col" data-i18n="part.col.sub"></th>
+            <th scope="col" data-i18n="part.col.status"></th>
+            <th scope="col"><span class="sr-only" data-i18n="common.actions"></span></th>
           </tr>
         </thead>
         <tbody id="part-tbody"></tbody>
@@ -168,103 +198,128 @@
   <!-- ======================= PEMENANG ======================= -->
   <section class="page" id="page-pemenang" aria-labelledby="h-pemenang" hidden>
     <div class="page-head">
-      <h2 class="page-title" id="h-pemenang">Pemenang</h2>
+      <h2 class="page-title" id="h-pemenang" data-i18n="nav.winners"></h2>
       <div class="actions">
-        <button type="button" class="btn btn-primary" id="win-export">Ekspor hasil ke Excel</button>
+        <a class="btn" href="#undian" data-i18n="win.backToStage"></a>
+        <button type="button" class="btn btn-primary" id="win-export" data-i18n="win.export"></button>
       </div>
     </div>
     <p class="page-note" id="win-stats"></p>
     <div class="log" id="win-log"></div>
-    <p class="empty" id="win-empty" hidden>Belum ada pemenang. Hasil undian muncul di sini setelah diterima atau dihanguskan.</p>
+    <p class="empty" id="win-empty" data-i18n="win.empty" hidden></p>
   </section>
 
   <!-- ======================= PENGATURAN ======================= -->
   <section class="page" id="page-pengaturan" aria-labelledby="h-pengaturan" hidden>
     <div class="page-head">
-      <h2 class="page-title" id="h-pengaturan">Pengaturan</h2>
-      <p class="saved-note">Setiap perubahan tersimpan otomatis.</p>
+      <h2 class="page-title" id="h-pengaturan" data-i18n="nav.settings"></h2>
+      <p class="saved-note" data-i18n="set.saved"></p>
     </div>
     <form class="settings" id="settings-form" novalidate>
       <fieldset>
-        <legend>Acara</legend>
+        <legend data-i18n="set.event"></legend>
         <div class="field">
-          <label for="set-name">Nama acara</label>
+          <label for="set-name" data-i18n="set.name"></label>
           <input type="text" id="set-name" maxlength="80">
         </div>
         <div class="field">
-          <label for="set-sub">Subjudul</label>
+          <label for="set-sub" data-i18n="set.sub"></label>
           <input type="text" id="set-sub" maxlength="120">
-          <span class="hint">Kosongkan bila tidak perlu.</span>
+          <span class="hint" data-i18n="set.subHint"></span>
         </div>
         <div class="field">
-          <span class="label" id="logo-label">Logo</span>
+          <span class="label" id="logo-label" data-i18n="set.logo"></span>
           <div class="logo-field">
-            <div class="logo-preview" id="logo-preview">Belum ada logo</div>
+            <div class="logo-preview" id="logo-preview"></div>
             <div class="button-stack">
-              <button type="button" class="btn" id="logo-pick" aria-describedby="logo-label">Pilih gambar</button>
-              <button type="button" class="btn btn-quiet" id="logo-remove" hidden>Hapus logo</button>
+              <button type="button" class="btn" id="logo-pick" aria-describedby="logo-label" data-i18n="set.logoPick"></button>
+              <button type="button" class="btn btn-quiet" id="logo-remove" data-i18n="set.logoRemove" hidden></button>
             </div>
             <input type="file" id="logo-file" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden>
           </div>
-          <span class="hint">PNG, JPG, WEBP, atau SVG. Diperkecil otomatis agar hemat penyimpanan.</span>
+          <span class="hint" data-i18n="set.logoHint"></span>
         </div>
       </fieldset>
 
       <fieldset>
-        <legend>Tampilan undian</legend>
-        <div class="choices" role="radiogroup" aria-label="Jenis putaran">
-          <label class="choice"><input type="radio" name="spinner" value="drum"><span><strong>Drum</strong><small>Nama bergulir vertikal, satu nama besar di tengah. Terbaca jelas berapa pun jumlah peserta.</small></span></label>
-          <label class="choice"><input type="radio" name="spinner" value="wall"><span><strong>Papan nama</strong><small>Semua nama tampil sekaligus, sorotan melompat lalu melambat ke pemenang. Peserta bisa mencari namanya sendiri.</small></span></label>
-          <label class="choice"><input type="radio" name="spinner" value="wheel"><span><strong>Roda</strong><small>Roda putar klasik. Paling pas untuk peserta sedikit atau putaran grup.</small></span></label>
+        <legend data-i18n="set.display"></legend>
+        <div class="choices" role="radiogroup" data-i18n-attr="aria-label:set.spinnerLabel">
+          <label class="choice"><input type="radio" name="spinner" value="drum"><span><strong data-i18n="set.drum"></strong><small data-i18n="set.drumDesc"></small></span></label>
+          <label class="choice"><input type="radio" name="spinner" value="wall"><span><strong data-i18n="set.wall"></strong><small data-i18n="set.wallDesc"></small></span></label>
+          <label class="choice"><input type="radio" name="spinner" value="wheel"><span><strong data-i18n="set.wheel"></strong><small data-i18n="set.wheelDesc"></small></span></label>
         </div>
-        <label class="check"><input type="checkbox" id="set-group-first"><span>Undi grup dulu<small>Putaran pertama memilih grup, putaran kedua memilih nama di grup itu.</small></span></label>
-        <div class="choices" role="radiogroup" aria-label="Tema">
-          <label class="choice"><input type="radio" name="theme" value="dark"><span><strong>Tema gelap</strong><small>Untuk ruangan gelap dan proyektor.</small></span></label>
-          <label class="choice"><input type="radio" name="theme" value="light"><span><strong>Tema terang</strong><small>Untuk ruangan terang atau layar TV.</small></span></label>
+        <label class="check"><input type="checkbox" id="set-group-first"><span><span data-i18n="set.groupFirst"></span><small data-i18n="set.groupFirstDesc"></small></span></label>
+        <div class="choices" role="radiogroup" data-i18n-attr="aria-label:set.themeLabel">
+          <label class="choice"><input type="radio" name="theme" value="dark"><span><strong data-i18n="set.dark"></strong><small data-i18n="set.darkDesc"></small></span></label>
+          <label class="choice"><input type="radio" name="theme" value="light"><span><strong data-i18n="set.light"></strong><small data-i18n="set.lightDesc"></small></span></label>
+        </div>
+        <div class="choices" role="radiogroup" data-i18n-attr="aria-label:set.langLabel">
+          <label class="choice"><input type="radio" name="lang" value="id"><span><strong>Bahasa Indonesia</strong></span></label>
+          <label class="choice"><input type="radio" name="lang" value="en"><span><strong>English</strong></span></label>
         </div>
       </fieldset>
 
       <fieldset>
-        <legend>Putaran</legend>
-        <div class="choices" role="radiogroup" aria-label="Cara berhenti">
-          <label class="choice"><input type="radio" name="stopMode" value="auto"><span><strong>Berhenti otomatis</strong><small>Berhenti sendiri setelah durasi di bawah. Tekan sekali lagi untuk berhenti lebih cepat.</small></span></label>
-          <label class="choice"><input type="radio" name="stopMode" value="manual"><span><strong>Berhenti manual</strong><small>Terus berputar sampai tombol ditekan lagi, minimal selama durasi di bawah.</small></span></label>
-        </div>
+        <legend data-i18n="set.round"></legend>
+        <fieldset class="sub">
+          <legend data-i18n="set.stopPerson"></legend>
+          <div class="choices">
+            <label class="choice"><input type="radio" name="stopPerson" value="auto"><span><strong data-i18n="set.stopAuto"></strong><small data-i18n="set.stopAutoDesc"></small></span></label>
+            <label class="choice"><input type="radio" name="stopPerson" value="manual"><span><strong data-i18n="set.stopManual"></strong><small data-i18n="set.stopManualDesc"></small></span></label>
+          </div>
+        </fieldset>
+        <fieldset class="sub" id="stop-group-fs">
+          <legend data-i18n="set.stopGroup"></legend>
+          <div class="choices">
+            <label class="choice"><input type="radio" name="stopGroup" value="auto"><span><strong data-i18n="set.stopAuto"></strong><small data-i18n="set.stopAutoDesc"></small></span></label>
+            <label class="choice"><input type="radio" name="stopGroup" value="manual"><span><strong data-i18n="set.stopManual"></strong><small data-i18n="set.stopManualDesc"></small></span></label>
+          </div>
+          <p class="hint" id="stop-group-note" data-i18n="set.stopGroupOff" hidden></p>
+        </fieldset>
         <div class="field">
-          <label for="set-duration">Durasi putaran</label>
+          <label for="set-duration" data-i18n="set.duration"></label>
           <div class="range-row"><input type="range" id="set-duration" min="2" max="15" step="1"><output id="set-duration-out" for="set-duration"></output></div>
         </div>
-        <label class="check"><input type="checkbox" id="set-countdown"><span>Hitung mundur 3, 2, 1 sebelum berputar</span></label>
-        <label class="check"><input type="checkbox" id="set-rewin"><span>Pemenang boleh menang lagi<small>Peserta yang hangus atau dikeluarkan tetap tidak ikut.</small></span></label>
+        <label class="check"><input type="checkbox" id="set-rewin"><span><span data-i18n="set.rewin"></span><small data-i18n="set.rewinDesc"></small></span></label>
       </fieldset>
 
       <fieldset>
-        <legend>Suara</legend>
-        <label class="check"><input type="checkbox" id="set-sound"><span>Aktifkan suara</span></label>
+        <legend data-i18n="set.sound"></legend>
+        <label class="check"><input type="checkbox" id="set-sound"><span data-i18n="set.soundOn"></span></label>
         <div class="field">
-          <label for="set-vol-spin">Volume putaran</label>
+          <label for="set-vol-spin" data-i18n="set.volSpin"></label>
           <div class="range-row"><input type="range" id="set-vol-spin" min="0" max="100" step="5"><output id="set-vol-spin-out" for="set-vol-spin"></output></div>
         </div>
         <div class="field">
-          <label for="set-vol-win">Volume pemenang</label>
+          <label for="set-vol-win" data-i18n="set.volWin"></label>
           <div class="range-row"><input type="range" id="set-vol-win" min="0" max="100" step="5"><output id="set-vol-win-out" for="set-vol-win"></output></div>
         </div>
         <div class="button-stack">
-          <button type="button" class="btn" id="test-spin">Coba suara putaran</button>
-          <button type="button" class="btn" id="test-win">Coba suara pemenang</button>
+          <button type="button" class="btn" id="test-spin" data-i18n="set.testSpin"></button>
+          <button type="button" class="btn" id="test-win" data-i18n="set.testWin"></button>
+        </div>
+      </fieldset>
+
+      <fieldset class="wide" id="controls-fieldset">
+        <legend data-i18n="set.controls"></legend>
+        <p class="muted" data-i18n="set.controlsNote"></p>
+        <p class="pad-status" id="pad-status" aria-live="polite"></p>
+        <ul class="bind-list" id="bind-list"></ul>
+        <div class="button-stack">
+          <button type="button" class="btn" id="bind-reset" data-i18n="set.bindReset"></button>
         </div>
       </fieldset>
 
       <fieldset class="wide">
-        <legend>Data</legend>
-        <p class="muted">Semua data tersimpan di browser komputer ini. Untuk pindah komputer, cadangkan di sini lalu pulihkan di komputer tujuan.</p>
+        <legend data-i18n="set.data"></legend>
+        <p class="muted" data-i18n="set.dataNote"></p>
         <div class="button-stack">
-          <button type="button" class="btn" id="data-backup">Cadangkan semua data</button>
-          <button type="button" class="btn" id="data-restore">Pulihkan dari cadangan</button>
+          <button type="button" class="btn" id="data-backup" data-i18n="set.backup"></button>
+          <button type="button" class="btn" id="data-restore" data-i18n="set.restore"></button>
           <input type="file" id="data-restore-file" accept=".json" hidden>
-          <button type="button" class="btn" id="data-sample">Muat data contoh</button>
-          <button type="button" class="btn btn-danger" id="data-clear-log">Hapus semua hasil undian</button>
-          <button type="button" class="btn btn-danger" id="data-reset">Hapus semua data</button>
+          <button type="button" class="btn" id="data-sample" data-i18n="set.sample"></button>
+          <button type="button" class="btn btn-danger" id="data-clear-log" data-i18n="set.clearLog"></button>
+          <button type="button" class="btn btn-danger" id="data-reset" data-i18n="set.reset"></button>
         </div>
       </fieldset>
     </form>
@@ -272,26 +327,25 @@
 </main>
 
 <footer class="footer">
-  <p>Data tersimpan otomatis di browser ini. Cadangkan di Pengaturan sebelum pindah komputer.</p>
+  <p data-i18n="footer.note"></p>
 </footer>
 
 <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
-<div class="countdown" id="countdown" aria-hidden="true" hidden><p class="countdown-num" id="countdown-num"></p></div>
 
 <!-- Winner reveal -->
 <dialog class="reveal" id="reveal" aria-labelledby="rv-name">
   <canvas class="confetti" id="confetti" aria-hidden="true"></canvas>
   <div class="reveal-body">
-    <p class="reveal-kicker">Selamat kepada</p>
+    <p class="reveal-kicker" data-i18n="reveal.congrats"></p>
     <p class="reveal-name" id="rv-name"></p>
     <p class="reveal-meta" id="rv-meta"></p>
-    <p class="reveal-kicker">mendapatkan</p>
+    <p class="reveal-kicker" data-i18n="reveal.gets"></p>
     <p class="reveal-prize" id="rv-prize"></p>
     <div class="reveal-actions">
-      <button type="button" class="btn-draw" id="rv-claim" autofocus>Terima<kbd>C</kbd></button>
-      <button type="button" class="btn" id="rv-void">Hangus<kbd>V</kbd></button>
-      <button type="button" class="btn" id="rv-redraw">Undi ulang<kbd>R</kbd></button>
-      <button type="button" class="btn btn-quiet" id="rv-cancel">Batal<kbd>Esc</kbd></button>
+      <button type="button" class="btn-draw" id="rv-claim" autofocus><span data-i18n="reveal.claim"></span><kbd data-kbd="claim"></kbd></button>
+      <button type="button" class="btn" id="rv-void"><span data-i18n="reveal.void"></span><kbd data-kbd="void"></kbd></button>
+      <button type="button" class="btn" id="rv-redraw"><span data-i18n="reveal.redraw"></span><kbd data-kbd="redraw"></kbd></button>
+      <button type="button" class="btn btn-quiet" id="rv-cancel"><span data-i18n="reveal.cancel"></span><kbd data-kbd="cancel"></kbd></button>
     </div>
   </div>
 </dialog>
@@ -299,29 +353,29 @@
 <!-- Prize form -->
 <dialog class="form-dialog" id="prize-dialog" aria-labelledby="pd-title">
   <form id="prize-form" novalidate>
-    <h2 id="pd-title">Tambah hadiah</h2>
+    <h2 id="pd-title"></h2>
     <div class="field">
-      <label for="pd-name">Nama hadiah</label>
+      <label for="pd-name" data-i18n="prize.f.name"></label>
       <input type="text" id="pd-name" maxlength="80" required>
     </div>
     <div class="field-row">
       <div class="field">
-        <label for="pd-qty">Jumlah pemenang</label>
+        <label for="pd-qty" data-i18n="prize.f.qty"></label>
         <input type="number" id="pd-qty" min="1" max="9999" step="1" required>
       </div>
       <div class="field">
-        <label for="pd-icon">Ikon (emoji, opsional)</label>
+        <label for="pd-icon" data-i18n="prize.f.icon"></label>
         <input type="text" id="pd-icon" maxlength="8">
       </div>
     </div>
     <div class="field">
-      <label for="pd-desc">Keterangan (opsional)</label>
+      <label for="pd-desc" data-i18n="prize.f.desc"></label>
       <input type="text" id="pd-desc" maxlength="160">
     </div>
     <p class="form-error" id="pd-error" role="alert" hidden></p>
     <div class="dialog-actions">
-      <button type="button" class="btn" data-close>Batal</button>
-      <button type="submit" class="btn btn-primary">Simpan hadiah</button>
+      <button type="button" class="btn" data-close data-i18n="common.cancel"></button>
+      <button type="submit" class="btn btn-primary" data-i18n="prize.f.save"></button>
     </div>
   </form>
 </dialog>
@@ -329,29 +383,29 @@
 <!-- Participant form -->
 <dialog class="form-dialog" id="part-dialog" aria-labelledby="ptd-title">
   <form id="part-form" novalidate>
-    <h2 id="ptd-title">Tambah peserta</h2>
+    <h2 id="ptd-title"></h2>
     <div class="field">
-      <label for="ptd-name">Nama</label>
+      <label for="ptd-name" data-i18n="part.f.name"></label>
       <input type="text" id="ptd-name" maxlength="120" required>
     </div>
     <div class="field">
-      <label for="ptd-code">ID/Nomor (opsional)</label>
+      <label for="ptd-code" data-i18n="part.f.code"></label>
       <input type="text" id="ptd-code" maxlength="40">
     </div>
     <div class="field-row">
       <div class="field">
-        <label for="ptd-group">Grup (opsional)</label>
+        <label for="ptd-group" data-i18n="part.f.group"></label>
         <input type="text" id="ptd-group" maxlength="80">
       </div>
       <div class="field">
-        <label for="ptd-sub">Sub grup (opsional)</label>
+        <label for="ptd-sub" data-i18n="part.f.sub"></label>
         <input type="text" id="ptd-sub" maxlength="80">
       </div>
     </div>
     <p class="form-error" id="ptd-error" role="alert" hidden></p>
     <div class="dialog-actions">
-      <button type="button" class="btn" data-close>Batal</button>
-      <button type="submit" class="btn btn-primary">Simpan peserta</button>
+      <button type="button" class="btn" data-close data-i18n="common.cancel"></button>
+      <button type="submit" class="btn btn-primary" data-i18n="part.f.save"></button>
     </div>
   </form>
 </dialog>
@@ -362,7 +416,7 @@
     <h2 id="cf-title"></h2>
     <p id="cf-msg"></p>
     <div class="dialog-actions">
-      <button type="button" class="btn" data-close>Batal</button>
+      <button type="button" class="btn" data-close data-i18n="common.cancel"></button>
       <button type="submit" class="btn" id="cf-ok"></button>
     </div>
   </form>
@@ -372,10 +426,11 @@
   // Opened src/index.html directly? Nothing is inlined yet, so say which file to open instead of showing a broken page.
   // The marker is split so the build does not replace it here.
   if (document.querySelector("style").textContent.trim() === "/*@" + "CSS*/") {
+    document.documentElement.classList.remove("is-stage");
     document.body.innerHTML =
       '<div style="font:18px/1.6 system-ui,sans-serif;max-width:640px;margin:15vh auto;padding:24px">' +
-      "<h1 style=\"font-size:28px\">Ini file sumber, bukan aplikasinya</h1>" +
-      "<p>Buka <strong>dist/index.html</strong>. Bila belum ada, jalankan <code>pnpm build</code> di folder proyek.</p></div>";
+      "<h1 style=\"font-size:28px\">Ini file sumber / This is the source file</h1>" +
+      "<p>Buka / Open <strong>dist/index.html</strong>. <code>pnpm build</code></p></div>";
   }
 </script>
 <script>/*@LIBS*/</script>

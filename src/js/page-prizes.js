@@ -27,10 +27,10 @@ function renderPrizes() {
           el(
             "div",
             { class: "row-actions" },
-            el("button", { type: "button", class: "btn btn-sm", "aria-label": `Naikkan ${p.name}`, disabled: i === 0, onclick: () => movePrize(i, -1), text: "▲" }),
-            el("button", { type: "button", class: "btn btn-sm", "aria-label": `Turunkan ${p.name}`, disabled: i === state.prizes.length - 1, onclick: () => movePrize(i, 1), text: "▼" }),
-            el("button", { type: "button", class: "btn btn-sm", "aria-label": `Ubah ${p.name}`, onclick: () => openPrizeForm(p), text: "Ubah" }),
-            el("button", { type: "button", class: "btn btn-sm btn-danger", "aria-label": `Hapus ${p.name}`, onclick: () => deletePrize(p), text: "Hapus" })
+            el("button", { type: "button", class: "btn btn-sm", "aria-label": t("prize.up", { name: p.name }), disabled: i === 0, onclick: () => movePrize(i, -1), text: "▲" }),
+            el("button", { type: "button", class: "btn btn-sm", "aria-label": t("prize.down", { name: p.name }), disabled: i === state.prizes.length - 1, onclick: () => movePrize(i, 1), text: "▼" }),
+            el("button", { type: "button", class: "btn btn-sm", "aria-label": t("common.editAria", { name: p.name }), onclick: () => openPrizeForm(p), text: t("common.edit") }),
+            el("button", { type: "button", class: "btn btn-sm btn-danger", "aria-label": t("common.deleteAria", { name: p.name }), onclick: () => deletePrize(p), text: t("common.delete") })
           )
         )
       )
@@ -47,7 +47,7 @@ function movePrize(i, dir) {
 
 function openPrizeForm(prize) {
   editingPrizeId = prize ? prize.id : null;
-  $("pd-title").textContent = prize ? "Ubah hadiah" : "Tambah hadiah";
+  $("pd-title").textContent = t(prize ? "prize.f.titleEdit" : "prize.f.titleAdd");
   $("pd-name").value = prize ? prize.name : "";
   $("pd-qty").value = prize ? prize.qty : 1;
   $("pd-icon").value = prize ? prize.icon : "";
@@ -61,10 +61,10 @@ $("prize-form").addEventListener("submit", (e) => {
   e.preventDefault();
   const name = $("pd-name").value.trim();
   const qty = parseInt($("pd-qty").value, 10);
-  const error = !name ? "Nama hadiah wajib diisi." : !(qty >= 1) ? "Jumlah pemenang minimal 1." : null;
+  const error = !name ? t("prize.err.name") : !(qty >= 1) ? t("prize.err.qty") : null;
   const dup = state.prizes.find((p) => p.name.toLowerCase() === name.toLowerCase() && p.id !== editingPrizeId);
   if (error || dup) {
-    $("pd-error").textContent = error || `Hadiah "${dup.name}" sudah ada. Ubah jumlahnya saja.`;
+    $("pd-error").textContent = error || t("prize.err.dup", { name: dup.name });
     $("pd-error").hidden = false;
     (error && !name ? $("pd-name") : dup ? $("pd-name") : $("pd-qty")).focus();
     return;
@@ -81,31 +81,29 @@ $("prize-form").addEventListener("submit", (e) => {
     }
   });
   $("prize-dialog").close();
-  toast("ok", editingPrizeId ? `${name} diperbarui.` : `${name} ditambahkan.`);
-  if (given > qty) toast("info", `${name} sudah diterima ${given} orang, lebih dari jumlah baru (${qty}). Hasil yang ada tidak dihapus.`);
+  toast("ok", t(editingPrizeId ? "toast.updated" : "toast.added", { name }));
+  if (given > qty) toast("info", t("prize.warnLess", { name, given, qty }));
 });
 
 async function deletePrize(p) {
   const given = state.winners.filter((w) => w.prizeId === p.id).length;
   const ok = await confirmDialog({
-    title: `Hapus ${p.name}?`,
-    message: given
-      ? `${given} hasil undian untuk hadiah ini tetap tercatat di halaman Pemenang.`
-      : "Hadiah ini belum pernah diundi.",
-    ok: "Hapus hadiah",
+    title: t("common.deleteTitle", { name: p.name }),
+    message: given ? t("prize.delKeep", { n: given }) : t("prize.delNever"),
+    ok: t("prize.delOk"),
     danger: true,
   });
   if (!ok) return;
   update((s) => {
     s.prizes = s.prizes.filter((x) => x.id !== p.id);
   });
-  toast("ok", `${p.name} dihapus.`);
+  toast("ok", t("toast.deleted", { name: p.name }));
 }
 
 $("prize-add").addEventListener("click", () => openPrizeForm(null));
 $("prize-import").addEventListener("click", () => $("prize-file").click());
 $("prize-template").addEventListener("click", downloadTemplate);
-$("prize-export").addEventListener("click", () => toast("ok", `Daftar hadiah diekspor ke ${exportPrizesWorkbook(state)}.`));
+$("prize-export").addEventListener("click", () => toast("ok", t("prize.exported", { file: exportPrizesWorkbook(state) })));
 
 $("prize-file").addEventListener("change", async (e) => {
   const file = e.target.files[0];
@@ -114,11 +112,11 @@ $("prize-file").addEventListener("change", async (e) => {
   try {
     const { items, skipped } = await readPrizeFile(file);
     const { added, updated } = mergePrizes(items);
-    const parts = [`${added} hadiah baru`];
-    if (updated) parts.push(`${updated} diperbarui`);
-    if (skipped) parts.push(`${skipped} baris kosong atau berjumlah 0 dilewati`);
-    toast("ok", `Impor ${file.name}: ${parts.join(", ")}.`);
+    const parts = [t("prize.imp.added", { n: added })];
+    if (updated) parts.push(t("prize.imp.updated", { n: updated }));
+    if (skipped) parts.push(t("prize.imp.skipped", { n: skipped }));
+    toast("ok", t("imp.done", { file: file.name, parts: parts.join(", ") }));
   } catch (err) {
-    toast("error", err instanceof ImportError ? err.message : `"${file.name}" tidak bisa dibaca: ${err.message}`);
+    toast("error", err instanceof ImportError ? err.message : t("err.readFail", { file: file.name, msg: err.message }));
   }
 });

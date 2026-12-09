@@ -87,6 +87,7 @@ const pick = async (sel, file) => {
   await chooser.accept([file]);
   await wait(400);
 };
+const winnerStates = () => page.evaluate(() => JSON.parse(localStorage.getItem("luckydraw_v4")).winners.map((w) => w.status));
 const lastToast = () => page.$$eval(".toast p", (n) => (n.length ? n[n.length - 1].textContent : ""));
 
 try {
@@ -127,7 +128,6 @@ try {
   await page.click("#data-sample");
   await confirmOk();
   check((await text("#status-line")).startsWith("240 dari 240"), "sample data loads 240 participants");
-  await page.click("#set-countdown");
   await setRange("set-duration", 2);
   check((await text("#set-duration-out")) === "2 detik", "duration slider updates");
   await go("#undian");
@@ -150,7 +150,7 @@ try {
   await wait(150);
   check(!(await isOpen("reveal")), "C claims and closes reveal");
   check((await text("#stage-meta")).startsWith("Sisa 9 dari 10"), "claim uses one prize");
-  check((await text("#rail-winners .mini-name")) === first, "winner shown in rail");
+  check((await winnerStates()).join() === "claimed", "claim records one result");
 
   // ---------- void ----------
   await page.evaluate(() => document.activeElement.blur());
@@ -159,7 +159,7 @@ try {
   await page.keyboard.press("v");
   await wait(150);
   check((await text("#stage-meta")).startsWith("Sisa 9 dari 10"), "V forfeits without using the prize");
-  check((await page.$$(".mini-winners .is-void")).length === 1, "forfeit marked in rail");
+  check((await winnerStates()).join() === "claimed,void", "forfeit recorded as void");
 
   // ---------- redraw + escape ----------
   await page.keyboard.press("PageDown");
@@ -170,12 +170,13 @@ try {
   await waitReveal();
   await page.keyboard.press("Escape");
   await wait(150);
-  check(!(await isOpen("reveal")) && (await page.$$(".mini-winners li")).length === 2, "Esc records nothing");
+  check(!(await isOpen("reveal")) && (await winnerStates()).length === 2, "Esc records nothing");
   check((await text("#status-line")).startsWith("238 dari 240"), "pool excludes winner and forfeit");
 
   // ---------- manual stop ----------
   await go("#pengaturan");
-  await page.click('input[name="stopMode"][value="manual"]');
+  check(await page.$eval("#stop-group-fs", (f) => f.disabled), "group stop mode is disabled while group-first is off");
+  await page.click('input[name="stopPerson"][value="manual"]');
   await go("#undian");
   await page.click("#btn-draw");
   await wait(3200);
@@ -185,7 +186,7 @@ try {
   check(true, "manual Stop lands and reveals");
   await page.click("#rv-cancel");
   await go("#pengaturan");
-  await page.click('input[name="stopMode"][value="auto"]');
+  await page.click('input[name="stopPerson"][value="auto"]');
 
   // ---------- wall ----------
   await page.click('input[name="spinner"][value="wall"]');
@@ -235,17 +236,76 @@ try {
   await page.keyboard.press("ArrowLeft");
   check((await text("#stage-prize")) === "Hadiah Contoh 1", "ArrowLeft moves back");
 
-  // ---------- countdown ----------
-  await go("#pengaturan");
-  await page.click("#set-countdown");
+  // ---------- no countdown ----------
   await go("#undian");
   await page.click("#btn-draw");
-  const counted = await page.waitForFunction(() => !document.getElementById("countdown").hidden && document.getElementById("countdown-num").textContent === "3", { timeout: 2000 }).then(() => true, () => false);
-  check(counted, "countdown shows 3, 2, 1");
+  await wait(150);
+  check((await page.$eval("#btn-draw", (b) => b.dataset.phase)) === "spinning", "draw starts spinning at once, no countdown");
   await waitReveal();
   await page.keyboard.press("Escape");
+
+  // ---------- stage controls ----------
+  check(await page.evaluate(() => { const r = document.getElementById("page-undian").getBoundingClientRect(); return Math.round(r.width) === innerWidth && Math.round(r.height) === innerHeight; }), "stage fills the whole viewport");
+  check(await page.$eval("#prize-drawer", (d) => d.inert), "prize list starts collapsed");
+  await page.click("#btn-prizes");
+  check(!(await page.$eval("#prize-drawer", (d) => d.inert)), "Hadiah button opens the prize overlay");
+  await page.click("#rail-prizes li:nth-child(2) .pick");
+  check((await text("#stage-prize")) === "Hadiah Contoh 2", "picking a prize in the overlay switches the stage");
+  await page.click("#drawer-close");
+  check(await page.$eval("#prize-drawer", (d) => d.inert), "overlay closes");
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("p");
+  check(!(await page.$eval("#prize-drawer", (d) => d.inert)), "P key toggles the prize overlay");
+  await page.keyboard.press("Escape");
+  check(await page.$eval("#prize-drawer", (d) => d.inert), "Esc closes the overlay");
+  await page.click("#btn-hints");
+  check(!(await page.$eval("#hint-panel", (d) => d.hidden)) && (await text("#hint-body")).includes("Spasi"), "? button shows the key hints");
+  await page.keyboard.press("Escape");
+
+  // stop mode toggle, independent per round
+  const stopSettings = () => page.evaluate(() => { const st = JSON.parse(localStorage.getItem("luckydraw_v4")).settings; return st.stopGroup + "/" + st.stopPerson; });
+  await page.click("#mode-manual");
+  check((await stopSettings()) === "auto/manual", "toggle sets the participant round to manual");
+  await page.keyboard.press("m");
+  check((await stopSettings()) === "auto/auto", "M key flips it back");
   await go("#pengaturan");
-  await page.click("#set-countdown");
+  await page.click("#set-group-first");
+  check(!(await page.$eval("#stop-group-fs", (f) => f.disabled)), "group stop mode enables with group-first");
+  await page.click('input[name="stopGroup"][value="manual"]');
+  await go("#undian");
+  check((await page.$eval("#mode-manual", (b) => b.getAttribute("aria-pressed"))) === "true", "stage toggle shows the group round's own mode");
+  await page.click("#mode-auto");
+  check((await stopSettings()) === "auto/auto", "group and participant modes are separate settings");
+  await go("#pengaturan");
+  await page.click("#set-group-first");
+
+  // ---------- bind a custom key and a gamepad ----------
+  await page.click(".bind-row .btn");
+  await page.keyboard.press("x");
+  await wait(100);
+  check((await text(".bind-row .bind-chips")).includes("X"), "a pressed key is bound to the action");
+  await go("#undian");
+  await page.keyboard.press("x");
+  await wait(200);
+  check((await page.$eval("#btn-draw", (b) => b.dataset.phase)) === "spinning", "the new key draws");
+  await waitReveal();
+  await page.keyboard.press("Escape");
+  await page.evaluate(() => {
+    window.__pad = { index: 0, connected: true, id: "Test Pad (STANDARD)", buttons: Array.from({ length: 17 }, () => ({ pressed: false })) };
+    navigator.getGamepads = () => [window.__pad];
+    const ev = new Event("gamepadconnected");
+    ev.gamepad = window.__pad;
+    window.dispatchEvent(ev);
+  });
+  await page.evaluate(() => (window.__pad.buttons[0].pressed = true));
+  await wait(300);
+  check((await page.$eval("#btn-draw", (b) => b.dataset.phase)) === "spinning", "gamepad A starts the draw");
+  await page.evaluate(() => (window.__pad.buttons[0].pressed = false));
+  await waitReveal();
+  await page.evaluate(() => (window.__pad.buttons[1].pressed = true));
+  await wait(300);
+  check(!(await isOpen("reveal")), "gamepad B cancels the reveal");
+  await page.evaluate(() => (window.__pad.buttons[1].pressed = false));
 
   // ---------- peserta ----------
   await go("#peserta");
@@ -331,7 +391,7 @@ try {
   await page.$eval("#set-name", (i) => (i.value = ""));
   await page.type("#set-name", "Gathering 2026");
   check((await text("#brand-name")) === "Gathering 2026", "event name updates header live");
-  await page.click("#q-theme");
+  await page.click('.quick [data-act="theme"]');
   check((await page.evaluate(() => document.documentElement.dataset.theme)) === "light", "theme toggles to light");
   await page.reload();
   await wait(300);
@@ -351,10 +411,23 @@ try {
 
   // ---------- keyboard ----------
   await go("#undian");
-  await page.focus("#q-full");
-  await page.keyboard.press("Tab");
-  const next = await page.evaluate(() => document.activeElement.id);
-  check(next === "btn-draw", "Tab from the header goes straight to the draw button: " + next);
+  await page.focus("#btn-menu");
+  const order = [];
+  for (let i = 0; i < 3; i++) {
+    await page.keyboard.press("Tab");
+    order.push(await page.evaluate(() => document.activeElement.id));
+  }
+  check(order.join() === "mode-auto,mode-manual,btn-draw", "Tab goes from the menu to the stop mode, then the draw button: " + order.join());
+
+  // ---------- language ----------
+  await go("#pengaturan");
+  await page.click('input[name="lang"][value="en"]');
+  check((await text('.nav a[data-page="hadiah"]')) === "Prizes" && (await page.evaluate(() => document.documentElement.lang)) === "en", "English UI applies at once");
+  await go("#undian");
+  check((await text("#btn-draw")) === "Draw" && (await text("#mode-manual")) === "Manual stop", "stage speaks English");
+  await go("#pengaturan");
+  await page.click('input[name="lang"][value="id"]');
+  check((await text('.nav a[data-page="hadiah"]')) === "Hadiah", "back to Indonesian");
 
   // ---------- mobile ----------
   for (const theme of ["light", "dark"]) {
@@ -371,7 +444,10 @@ try {
     }
     await go("#undian");
     await shot(`10-mobile-${theme}`);
-    if (theme === "light") await page.click("#q-theme");
+    if (theme === "light") {
+      await go("#pengaturan");
+      await page.click('.quick [data-act="theme"]');
+    }
   }
 
   check(errors.length === 0, "no console errors " + JSON.stringify(errors));

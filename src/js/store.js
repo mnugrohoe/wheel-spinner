@@ -4,17 +4,49 @@ const STORE_KEY = "luckydraw_v4";
 const LEGACY_KEYS = ["luckydraw_v3", "luckydraw_v2"];
 const LOGO_MAX_PX = 480;
 
-const STATUS_LABEL = { active: "Aktif", won: "Menang", void: "Hangus", excluded: "Dikeluarkan" };
+const statusLabel = (st) => t("status." + st);
+
+/* Remote and controller bindings. Each action lists the inputs that trigger it: "key:<name>" or "pad:<button>".
+   Actions share a context ("stage" while drawing, "reveal" while a winner is on screen); the same input may
+   serve different actions in different contexts, like A = draw on the stage and A = accept in the reveal. */
+const ACTIONS = {
+  draw: ["stage"],
+  prevPrize: ["stage"],
+  nextPrize: ["stage"],
+  mode: ["stage"],
+  prizes: ["stage"],
+  hints: ["stage"],
+  claim: ["reveal"],
+  void: ["reveal"],
+  redraw: ["reveal"],
+  cancel: ["stage", "reveal"],
+};
+const DEFAULT_BINDINGS = {
+  draw: ["key:Space", "key:Enter", "key:ArrowRight", "key:ArrowDown", "key:PageDown", "pad:0"],
+  prevPrize: ["key:ArrowLeft", "key:PageUp", "pad:14"],
+  nextPrize: ["key:ArrowUp", "pad:15"],
+  mode: ["key:m", "pad:4"],
+  prizes: ["key:p", "pad:5"],
+  hints: ["key:?", "key:h", "pad:9"],
+  claim: ["key:c", "pad:0"],
+  void: ["key:v", "pad:3"],
+  redraw: ["key:r", "pad:2"],
+  cancel: ["key:Escape", "pad:1"],
+};
+const cloneBindings = (b) => Object.fromEntries(Object.entries(b).map(([k, v]) => [k, v.slice()]));
 
 function defaultSettings() {
   return {
     theme: document.documentElement.dataset.theme === "light" ? "light" : "dark",
+    lang: "id",
     spinner: "drum",
     groupFirst: false,
-    stopMode: "auto",
+    // How each round stops, independent of each other: the group round and the participant round.
+    stopGroup: "auto",
+    stopPerson: "auto",
     duration: 6,
-    countdown: true,
     allowRewin: false,
+    bindings: cloneBindings(DEFAULT_BINDINGS),
     sound: true,
     volSpin: 60,
     volWin: 80,
@@ -36,6 +68,11 @@ function emptyState() {
 function normalizeState(s) {
   const base = emptyState();
   const list = (v) => (Array.isArray(v) ? v : []);
+  // Older saves had one stop mode for everything.
+  const saved = s.settings || {};
+  if (saved.stopMode && !saved.stopPerson) saved.stopPerson = saved.stopGroup = saved.stopMode;
+  delete saved.stopMode;
+  delete saved.countdown;
   return {
     ...base,
     event: { ...base.event, ...(s.event || {}) },
@@ -43,7 +80,12 @@ function normalizeState(s) {
     participants: list(s.participants),
     winners: list(s.winners),
     activePrizeId: s.activePrizeId || null,
-    settings: { ...base.settings, ...(s.settings || {}) },
+    settings: {
+      ...base.settings,
+      ...(s.settings || {}),
+      // Saved bindings override defaults per action, so an action added later still gets its defaults.
+      bindings: { ...base.settings.bindings, ...((s.settings && s.settings.bindings) || {}) },
+    },
   };
 }
 
@@ -93,7 +135,6 @@ function migrateLegacy(old) {
     volWin: o.volWin ?? 80,
     duration: clamp(parseInt(o.spinDuration, 10) || 6, 2, 15),
     allowRewin: !!o.allowRewin,
-    countdown: o.countdown !== false,
   });
   if (o.theme === "light" || o.theme === "dark") s.settings.theme = o.theme;
   s.activePrizeId = s.prizes[0] ? s.prizes[0].id : null;
@@ -114,12 +155,13 @@ function loadState() {
       }
     }
   } catch (err) {
-    console.error("Data tersimpan tidak bisa dibaca", err);
+    console.error("Saved data could not be read", err);
   }
   return emptyState();
 }
 
 let state = loadState();
+setLang(state.settings.lang);
 const listeners = new Set();
 
 function saveState() {
@@ -127,7 +169,7 @@ function saveState() {
     localStorage.setItem(STORE_KEY, JSON.stringify(state));
     return true;
   } catch {
-    toast("error", "Penyimpanan browser penuh. Hapus logo atau cadangkan data, lalu coba lagi. Perubahan terakhir belum tersimpan.");
+    toast("error", t("err.storageFull"));
     return false;
   }
 }
@@ -256,7 +298,7 @@ function recordWinner(person, prize, status) {
 /** Downscales an uploaded logo so it fits comfortably in localStorage. */
 function readLogo(file) {
   return new Promise((resolve, reject) => {
-    if (!file.type.startsWith("image/")) return reject(new ImportError(`"${file.name}" bukan gambar.`));
+    if (!file.type.startsWith("image/")) return reject(new ImportError(t("err.notImage", { file: file.name })));
     const url = URL.createObjectURL(file);
     const img = new Image();
     img.onload = () => {
@@ -270,7 +312,7 @@ function readLogo(file) {
     };
     img.onerror = () => {
       URL.revokeObjectURL(url);
-      reject(new ImportError(`"${file.name}" tidak bisa dibuka sebagai gambar.`));
+      reject(new ImportError(t("err.imageOpen", { file: file.name })));
     };
     img.src = url;
   });
@@ -288,20 +330,21 @@ async function readBackup(file) {
   try {
     parsed = JSON.parse(await file.text());
   } catch {
-    throw new ImportError(`"${file.name}" bukan file cadangan yang valid.`);
+    throw new ImportError(t("err.backupInvalid", { file: file.name }));
   }
   if (parsed && parsed.app === "lucky-draw" && parsed.data) return normalizeState(parsed.data);
   // A raw localStorage dump from the old app also works.
   if (parsed && Array.isArray(parsed.participants) && Array.isArray(parsed.prizes)) {
     return parsed.version === 4 ? normalizeState(parsed) : migrateLegacy(parsed);
   }
-  throw new ImportError(`"${file.name}" bukan file cadangan Lucky Draw.`);
+  throw new ImportError(t("err.backupNotOurs", { file: file.name }));
 }
 
 function replaceState(next) {
   const theme = state.settings.theme;
   state = next;
   if (!state.settings.theme) state.settings.theme = theme;
+  setLang(state.settings.lang);
   saveState();
   listeners.forEach((l) => l());
 }
@@ -311,16 +354,16 @@ function sampleState() {
   const s = emptyState();
   s.settings = { ...state.settings };
   s.event = { ...state.event };
-  const groups = ["Grup A", "Grup B", "Grup C", "Grup D", "Grup E", "Grup F"];
+  const groups = ["A", "B", "C", "D", "E", "F"].map((g) => t("sample.group") + " " + g);
   for (let i = 1; i <= 240; i++) {
     const n = String(i).padStart(3, "0");
-    s.participants.push({ id: uid(), code: "C-" + n, name: "Peserta " + n, group: groups[(i - 1) % groups.length], subGroup: "", excluded: false });
+    s.participants.push({ id: uid(), code: "C-" + n, name: t("sample.person") + " " + n, group: groups[(i - 1) % groups.length], subGroup: "", excluded: false });
   }
   s.prizes = [
-    { id: uid(), name: "Hadiah Contoh 1", qty: 10, icon: "", desc: "" },
-    { id: uid(), name: "Hadiah Contoh 2", qty: 5, icon: "", desc: "" },
-    { id: uid(), name: "Hadiah Contoh 3", qty: 3, icon: "", desc: "" },
-    { id: uid(), name: "Hadiah Utama Contoh", qty: 1, icon: "", desc: "" },
+    { id: uid(), name: t("sample.prize") + " 1", qty: 10, icon: "", desc: "" },
+    { id: uid(), name: t("sample.prize") + " 2", qty: 5, icon: "", desc: "" },
+    { id: uid(), name: t("sample.prize") + " 3", qty: 3, icon: "", desc: "" },
+    { id: uid(), name: t("sample.grand"), qty: 1, icon: "", desc: "" },
   ];
   s.activePrizeId = s.prizes[0].id;
   return s;

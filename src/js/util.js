@@ -51,7 +51,7 @@ function fileStamp() {
 }
 
 function formatTime(iso) {
-  return new Date(iso).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" });
+  return new Date(iso).toLocaleString(LANG === "en" ? "en-GB" : "id-ID", { dateStyle: "medium", timeStyle: "short" });
 }
 
 function downloadBlob(blob, filename) {
@@ -66,8 +66,9 @@ function downloadBlob(blob, filename) {
 /* ---------- toasts ---------- */
 
 function toast(kind, text) {
-  const close = el("button", { type: "button", class: "toast-close", "aria-label": "Tutup pesan", text: "×" });
-  const node = el("div", { class: "toast", dataset: { kind } }, el("p", { text }), close);
+  const close = el("button", { type: "button", class: "toast-close", "aria-label": t("toast.close"), text: "×" });
+  const body = el("p", null, kind === "error" ? el("strong", { text: t("toast.error") + " " }) : null, text);
+  const node = el("div", { class: "toast", dataset: { kind } }, body, close);
   close.addEventListener("click", () => node.remove());
   const box = $("toasts");
   box.append(node);
@@ -83,7 +84,7 @@ document.querySelectorAll("dialog [data-close]").forEach((btn) => {
   btn.addEventListener("click", () => btn.closest("dialog").close("cancel"));
 });
 
-function confirmDialog({ title, message, ok = "Lanjutkan", danger = false }) {
+function confirmDialog({ title, message, ok = t("common.continue"), danger = false }) {
   const dialog = $("confirm-dialog");
   $("cf-title").textContent = title;
   $("cf-msg").textContent = message;
