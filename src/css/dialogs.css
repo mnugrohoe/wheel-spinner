@@ -1,0 +1,90 @@
+dialog { color: var(--text); }
+
+/* ---------- forms and confirmations ---------- */
+.form-dialog {
+  width: min(480px, calc(100vw - 32px));
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+}
+.form-dialog::backdrop { background: rgba(5, 8, 15, 0.6); }
+.form-dialog form { display: flex; flex-direction: column; gap: 16px; padding: 20px; }
+.form-dialog h2 { font-size: 1.3rem; font-weight: 700; }
+.form-dialog p { color: var(--muted); }
+.form-dialog .dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+.form-dialog .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.form-error { color: var(--danger); font-weight: 600; font-size: 0.9rem; }
+
+/* ---------- winner reveal ---------- */
+.reveal {
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 24px;
+  border: 0;
+  background: var(--overlay);
+}
+.reveal[open] { display: grid; place-items: center; }
+.reveal::backdrop { background: transparent; }
+
+.confetti { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; pointer-events: none; }
+
+.reveal-body {
+  position: relative;
+  z-index: 1;
+  max-width: 1200px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.reveal-kicker { color: var(--muted); font-size: clamp(1rem, 2vw, 1.4rem); }
+.reveal-name {
+  margin: 10px 0 8px;
+  font-family: var(--font-display);
+  font-size: clamp(3.4rem, 12vw, 9.5rem);
+  line-height: 0.95;
+  letter-spacing: 0.01em;
+  overflow-wrap: anywhere;
+  animation: reveal-name 0.7s cubic-bezier(0.2, 0.9, 0.25, 1.15) both;
+}
+.reveal-meta { font-size: clamp(1.1rem, 2.4vw, 1.6rem); margin-bottom: 28px; animation: reveal-fade 0.5s 0.25s both; }
+.reveal-prize {
+  margin-top: 6px;
+  font-family: var(--font-display);
+  font-size: clamp(2.4rem, 6vw, 4.4rem);
+  line-height: 1;
+  color: var(--gold-text);
+  overflow-wrap: anywhere;
+  animation: reveal-fade 0.5s 0.45s both;
+}
+.reveal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 40px;
+  animation: reveal-fade 0.4s 0.8s both;
+}
+.reveal-actions .btn-draw { font-size: 1.7rem; min-height: 58px; }
+.reveal-actions kbd { margin-left: 6px; }
+.reveal-actions .btn-draw kbd { background: transparent; border-color: currentColor; color: inherit; font-size: 0.5em; vertical-align: middle; }
+
+@keyframes reveal-name {
+  from { opacity: 0; transform: scale(0.8); letter-spacing: 0.08em; }
+  to { opacity: 1; transform: scale(1); letter-spacing: 0.01em; }
+}
+@keyframes reveal-fade {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (max-width: 560px) {
+  .reveal-actions { flex-direction: column; width: 100%; }
+  .reveal-actions > * { width: 100%; }
+  .form-dialog .field-row { grid-template-columns: 1fr; }
+}

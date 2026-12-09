@@ -1,36 +1,69 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Lucky Draw
 
-## Getting Started
+Aplikasi undian doorprize dalam satu file HTML. Jalan offline di Chrome atau Edge, tanpa instalasi dan tanpa server.
 
-First, run the development server:
+## Pakai di komputer acara
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+1. Salin `dist/index.html` ke komputer acara (flash disk, email, apa saja).
+2. Klik dua kali file itu.
+3. Isi **Peserta** dan **Hadiah** (impor Excel atau tambah manual), lalu buka **Undian**.
+
+Data tersimpan di browser komputer itu. Untuk pindah komputer: **Pengaturan > Cadangkan semua data**, salin file `.json`-nya bersama `index.html`, lalu **Pulihkan dari cadangan** di komputer tujuan. Data dari aplikasi Lucky Draw versi lama di browser yang sama dipindahkan otomatis saat pertama dibuka.
+
+## Alur undian
+
+- **Putar**, lalu nama berhenti sendiri setelah durasi yang diatur, atau tekan **Stop** (mode berhenti manual).
+- Setelah nama keluar: **Terima** (hadiah tercatat), **Hangus** (orang itu gugur, hadiah tetap tersedia), **Undi ulang** (abaikan hasil, langsung putar lagi), atau **Batal**.
+- Hadiah yang habis otomatis pindah ke hadiah berikutnya. Urutan hadiah diatur di halaman Hadiah.
+- **Undi grup dulu** (Pengaturan): putaran pertama memilih grup, putaran kedua memilih nama di grup itu.
+
+### Tampilan putaran (Pengaturan > Tampilan undian)
+
+| Mode | Cocok untuk |
+|------|-------------|
+| Drum | Ratusan peserta. Satu nama besar di tengah, selalu terbaca. |
+| Papan nama | Ratusan peserta. Semua nama tampil, sorotan melompat lalu melambat ke pemenang. |
+| Roda | Peserta sedikit atau putaran grup. |
+
+### Tombol remote dan keyboard (halaman Undian)
+
+| Tombol | Aksi |
+|--------|------|
+| `Spasi` `Enter` `→` `↓` `Page Down` | Putar, atau Stop saat berputar |
+| `←` `Page Up` / `↑` | Hadiah sebelumnya / berikutnya |
+| `C` / `V` / `R` | Terima / Hangus / Undi ulang |
+| `Esc` | Batal |
+
+## Format Excel
+
+Unduh template dari halaman Peserta atau Hadiah. Judul kolom dibaca longgar (huruf besar, spasi, dan garis miring diabaikan).
+
+- **Peserta**: `Nama` (wajib), `ID/Nomor`, `Grup` (juga dikenali: Divisi, Departemen, Lokasi), `Sub Grup`. Peserta yang sudah ada dilewati: ID sama, atau nama dan grup sama bila ID kosong.
+- **Hadiah**: `Hadiah` (wajib), `Jumlah`, `Ikon`, `Keterangan`. File `.json` ekspor aplikasi lama juga bisa diimpor.
+- Satu file dengan sheet bernama `Peserta` dan `Hadiah` bisa dipakai untuk kedua impor.
+
+Folder `data/` untuk menyimpan daftar peserta dan hadiah asli di komputer ini. Folder ini sengaja tidak masuk git (lihat `.gitignore`) agar nama peserta tidak ikut ter-push. Impor filenya lewat halaman Peserta dan Hadiah.
+
+Ekspor hasil (halaman Pemenang) berisi tiga sheet: Pemenang, Rekap Hadiah, dan Belum Menang. Sheet Belum Menang bisa langsung diimpor lagi sebagai daftar peserta putaran berikutnya.
+
+## Pengembangan
+
+Butuh Node.js 20+ dan pnpm.
+
+```sh
+pnpm install
+pnpm dev     # build ulang otomatis setiap src/ berubah; buka dist/index.html
+pnpm build   # buat dist/index.html
+pnpm test    # build, lalu uji semua tombol di Chrome/Edge lokal (SHOTS=1 untuk screenshot)
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+```
+src/index.html        kerangka halaman
+src/css/              base (warna, font), layout, stage, pages, dialogs
+src/js/               util, sheets (impor/ekspor), sound, store, spinner-*, stage, page-*, app
+assets/fonts/         Bebas Neue dan Outfit, ditanam ke build
+scripts/build.mjs     menggabungkan semuanya (plus SheetJS dan canvas-confetti) jadi satu file
+tests/e2e.mjs         uji ujung ke ujung
+```
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Semua suara dibuat langsung oleh browser (Web Audio), jadi tidak ada file audio.

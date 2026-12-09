@@ -1,0 +1,204 @@
+/*
+  Color rule 60/30/10, the same in both themes:
+  60  --bg             the room: ink at night, warm paper by day
+  30  --panel, slices  panels, tables and the spinner, one navy family
+  10  --gold           only what is at stake and the action: prize name, draw button, the drum band, the hit cell
+  --danger is not part of the palette: it marks destructive buttons only.
+*/
+@font-face {
+  font-family: "Bebas Neue";
+  src: url("@font/bebas-neue.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Outfit";
+  src: url("@font/outfit.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  /* Bebas Neue for anything read from the back of the hall: names, prizes, the draw button. */
+  --font-display: "Bebas Neue", "Bahnschrift", "Arial Narrow", sans-serif;
+  --font-body: "Outfit", "Segoe UI", system-ui, sans-serif;
+  --gold: #f2b33d;
+  --on-gold: #1a1405;
+  --radius: 14px;
+  --radius-sm: 10px;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0e1320;
+  --panel: #161e30;
+  --panel-2: #1e2840;
+  --line: #2c3956;
+  --text: #f5efe3;
+  --muted: #aab3c5;
+  --gold-text: #f2b33d;
+  --gold-edge: #f2b33d;
+  --focus: #f2b33d;
+  --danger: #ff8f80;
+  --slice-1: #24304a;
+  --slice-2: #2d3b5a;
+  --slice-3: #28344f;
+  --slice-text: #f5efe3;
+  --wheel-ring: #2c3956;
+  --hub: #0e1320;
+  --overlay: #090c15;
+  --spot: rgba(242, 179, 61, 0.1);
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f6f1e7;
+  --panel: #ffffff;
+  --panel-2: #eee7d9;
+  --line: #d9d0bf;
+  --text: #141a2a;
+  --muted: #556070;
+  --gold-text: #8a5a00;
+  --gold-edge: #c98a10;
+  --focus: #8a5a00;
+  --danger: #b42318;
+  --slice-1: #1f2a41;
+  --slice-2: #2c3a58;
+  --slice-3: #263350;
+  --slice-text: #f5efe3;
+  --wheel-ring: #141a2a;
+  --hub: #f6f1e7;
+  --overlay: #f6f1e7;
+  --spot: rgba(242, 179, 61, 0.2);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; }
+
+body {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+h1, h2, h3, p { margin: 0; }
+[hidden] { display: none !important; }
+
+a { color: var(--gold-text); text-underline-offset: 3px; }
+a:hover { text-decoration-thickness: 2px; }
+
+button, input, select { font: inherit; color: inherit; }
+button, label[for], summary, [role="button"], input[type="checkbox"], input[type="radio"], input[type="range"], select { cursor: pointer; }
+button:disabled, input:disabled { cursor: not-allowed; }
+
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+.muted { color: var(--muted); }
+
+/* ---------- buttons ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--panel);
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-decoration: none;
+  color: var(--text);
+  transition: background-color 0.15s, border-color 0.15s, transform 0.1s;
+}
+.btn:hover:not(:disabled) { background: var(--panel-2); border-color: var(--muted); }
+.btn:active:not(:disabled) { transform: translateY(1px); }
+.btn:disabled { opacity: 0.45; }
+
+.btn-primary { background: var(--gold); border-color: var(--gold-edge); color: var(--on-gold); }
+.btn-primary:hover:not(:disabled) { background: var(--gold); filter: brightness(1.06); border-color: var(--gold-edge); }
+
+.btn-quiet { background: transparent; border-color: transparent; text-decoration: underline; text-underline-offset: 3px; }
+.btn-quiet:hover:not(:disabled) { background: var(--panel-2); border-color: transparent; }
+
+.btn-danger { color: var(--danger); border-color: currentColor; background: transparent; }
+.btn-danger:hover:not(:disabled) { background: var(--panel-2); border-color: currentColor; }
+
+.btn-sm { min-height: 36px; padding: 4px 10px; font-size: 0.85rem; }
+@media (pointer: coarse) { .btn-sm { min-height: 44px; } }
+
+kbd {
+  font-family: var(--font-body);
+  font-size: 0.8em;
+  font-weight: 600;
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  background: var(--panel);
+}
+
+/* ---------- form fields ---------- */
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field label, .field .label { font-weight: 600; font-size: 0.95rem; }
+.field .hint { color: var(--muted); font-size: 0.85rem; }
+
+input[type="text"], input[type="number"], input[type="search"] {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--bg);
+}
+input[type="text"]:hover, input[type="number"]:hover, input[type="search"]:hover { border-color: var(--muted); }
+input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-color: var(--gold); flex-shrink: 0; margin: 0; }
+input[type="range"] { width: 100%; accent-color: var(--gold); min-height: 32px; }
+
+/* ---------- toasts ---------- */
+/* Toasts never block what is under them: clicks pass through everything but the close button. */
+.toasts {
+  position: fixed;
+  right: 16px;
+  pointer-events: none;
+  bottom: 16px;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: min(420px, calc(100vw - 32px));
+}
+.toast {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 8px 12px 16px;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: var(--panel);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+.toast p { flex: 1; padding-top: 2px; }
+.toast[data-kind="error"] { border: 2px solid var(--danger); }
+.toast[data-kind="error"] p::before { content: "Gagal: "; font-weight: 700; }
+.toast-close {
+  pointer-events: auto;
+  min-width: 40px; min-height: 40px; margin: -8px 0;
+  border: 0; border-radius: var(--radius-sm); background: transparent; font-size: 1.3rem; line-height: 1;
+}
+.toast-close:hover { background: var(--panel-2); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; transition-duration: 0.01ms !important; }
+}
