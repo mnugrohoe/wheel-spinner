@@ -1,10 +1,4 @@
-/*
-  Color rule 60/30/10, the same in both themes:
-  60  --bg             the room: ink at night, warm paper by day
-  30  --panel, slices  panels, tables and the spinner, one navy family
-  10  --gold           only what is at stake and the action: prize name, draw button, the drum band, the hit cell
-  --danger is not part of the palette: it marks destructive buttons only.
-*/
+/* Last year's look: white room, one blue for the reel and every action, a yellow sunburst. */
 @font-face {
   font-family: "Bebas Neue";
   src: url("@font/bebas-neue.woff2") format("woff2");
@@ -22,54 +16,52 @@
   /* Bebas Neue for anything read from the back of the hall: names, prizes, the draw button. */
   --font-display: "Bebas Neue", "Bahnschrift", "Arial Narrow", sans-serif;
   --font-body: "Outfit", "Segoe UI", system-ui, sans-serif;
-  --gold: #f2b33d;
-  --on-gold: #1a1405;
+  /* --gold is the accent token used across the app. --a-* and --b-* come from the theme picker. */
+  --gold: var(--a-main, #1f23ff);
+  --on-gold: var(--a-on, #ffffff);
+  --gold-edge: var(--a-main, #1f23ff);
+  --accent-deep: var(--a-800, #1216b8);
+  --accent-soft: var(--a-500, #3f45ff);
   --radius: 14px;
   --radius-sm: 10px;
-}
-
-[data-theme="dark"] {
-  color-scheme: dark;
-  --bg: #0e1320;
-  --panel: #161e30;
-  --panel-2: #1e2840;
-  --line: #2c3956;
-  --text: #f5efe3;
-  --muted: #aab3c5;
-  --gold-text: #f2b33d;
-  --gold-edge: #f2b33d;
-  --focus: #f2b33d;
-  --danger: #ff8f80;
-  --slice-1: #24304a;
-  --slice-2: #2d3b5a;
-  --slice-3: #28344f;
-  --slice-text: #f5efe3;
-  --wheel-ring: #2c3956;
-  --hub: #0e1320;
-  --overlay: #090c15;
-  --spot: rgba(242, 179, 61, 0.1);
+  --slice-1: #ffffff;
+  --slice-2: var(--a-100, #e4e5ff);
+  --slice-3: var(--a-200, #cdd0ff);
+  --slice-text: #10123a;
+  --wheel-ring: var(--a-main, #1f23ff);
+  --hub: #ffffff;
 }
 
 [data-theme="light"] {
   color-scheme: light;
-  --bg: #f6f1e7;
+  --bg: var(--b-100, #f4f4f4);
+  --room: linear-gradient(210deg, #ffffff, var(--b-100, #f2f2f2) 52%, var(--b-200, #e6e6e6));
   --panel: #ffffff;
-  --panel-2: #eee7d9;
-  --line: #d9d0bf;
-  --text: #141a2a;
-  --muted: #556070;
-  --gold-text: #8a5a00;
-  --gold-edge: #c98a10;
-  --focus: #8a5a00;
+  --panel-2: var(--b-100, #ececf6);
+  --line: var(--b-300, #d5d6e2);
+  --text: var(--b-900, #14152b);
+  --muted: var(--b-600, #55586e);
+  --gold-text: var(--a-800, #0c0cac);
+  --focus: var(--a-800, #0c0cac);
   --danger: #b42318;
-  --slice-1: #1f2a41;
-  --slice-2: #2c3a58;
-  --slice-3: #263350;
-  --slice-text: #f5efe3;
-  --wheel-ring: #141a2a;
-  --hub: #f6f1e7;
-  --overlay: #f6f1e7;
-  --spot: rgba(242, 179, 61, 0.2);
+  --overlay: var(--b-50, #f7f7f7);
+  --ray: color-mix(in srgb, var(--a-400, #ffc400) 22%, transparent);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: var(--b-950, #0b0c24);
+  --room: var(--b-950, #0b0c24);
+  --panel: var(--b-900, #16183a);
+  --panel-2: var(--b-800, #22254f);
+  --line: var(--b-700, #34386b);
+  --text: var(--b-50, #f4f4ff);
+  --muted: var(--b-300, #b4b7d6);
+  --gold-text: var(--a-300, #b9bcff);
+  --focus: var(--a-300, #b9bcff);
+  --danger: #ff8f80;
+  --overlay: var(--b-950, #0b0c24);
+  --ray: color-mix(in srgb, var(--a-400, #ffc400) 10%, transparent);
 }
 
 *, *::before, *::after { box-sizing: border-box; }

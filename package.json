@@ -10,10 +10,12 @@
     "test": "node scripts/build.mjs && node tests/e2e.mjs"
   },
   "dependencies": {
-    "canvas-confetti": "^1.9.4",
+    "three": "^0.188.0",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
   "devDependencies": {
-    "puppeteer-core": "^24.0.0"
+    "esbuild": "^0.28.2",
+    "puppeteer-core": "^24.0.0",
+    "tailwindcss": "^4.3.5"
   }
 }

@@ -50,7 +50,7 @@ function check(cond, msg) {
   if (!cond) failures++;
 }
 
-const browser = await puppeteer.launch({ executablePath: browserPath, headless: true, args: ["--autoplay-policy=no-user-gesture-required"] });
+const browser = await puppeteer.launch({ executablePath: browserPath, headless: true, args: ["--autoplay-policy=no-user-gesture-required", "--enable-unsafe-swiftshader"] });
 const page = await browser.newPage();
 const errors = [];
 page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
@@ -143,6 +143,8 @@ try {
   await waitReveal();
   await wait(900);
   await shot("04-reveal");
+  check(await page.$eval("#reveal", (d) => getComputedStyle(d).overflow === "hidden" && d.querySelector(".reveal-body").scrollHeight <= d.querySelector(".reveal-body").clientHeight + 1), "winner screen does not scroll");
+  check((await page.$("#reveal > canvas.fx")) !== null, "winner confetti plays in the reveal");
   const first = await text("#rv-name");
   check(first.startsWith("Peserta "), "drum lands on a participant: " + first);
   check(await page.evaluate(() => document.activeElement.id === "rv-claim"), "Terima has focus in reveal");
@@ -262,24 +264,33 @@ try {
   check(!(await page.$eval("#hint-panel", (d) => d.hidden)) && (await text("#hint-body")).includes("Spasi"), "? button shows the key hints");
   await page.keyboard.press("Escape");
 
-  // stop mode toggle, independent per round
+  // stop modes live in settings only, one per round
   const stopSettings = () => page.evaluate(() => { const st = JSON.parse(localStorage.getItem("luckydraw_v4")).settings; return st.stopGroup + "/" + st.stopPerson; });
-  await page.click("#mode-manual");
-  check((await stopSettings()) === "auto/manual", "toggle sets the participant round to manual");
-  await page.keyboard.press("m");
-  check((await stopSettings()) === "auto/auto", "M key flips it back");
+  check((await page.$("#mode-seg")) === null, "no stop-mode toggle on the stage");
   await go("#pengaturan");
   await page.click("#set-group-first");
   check(!(await page.$eval("#stop-group-fs", (f) => f.disabled)), "group stop mode enables with group-first");
   await page.click('input[name="stopGroup"][value="manual"]');
-  await go("#undian");
-  check((await page.$eval("#mode-manual", (b) => b.getAttribute("aria-pressed"))) === "true", "stage toggle shows the group round's own mode");
-  await page.click("#mode-auto");
-  check((await stopSettings()) === "auto/auto", "group and participant modes are separate settings");
-  await go("#pengaturan");
+  check((await stopSettings()) === "manual/auto", "group and participant modes are separate settings");
+  await page.click('input[name="stopGroup"][value="auto"]');
   await page.click("#set-group-first");
 
+  // ---------- idle motion ----------
+  await go("#undian");
+  const rows = () => page.$$eval(".drum-row", (r) => r.map((x) => x.style.transform + x.textContent).join("|"));
+  check((await text(".drum-ready")) === "Siap diundi", "idle reel shows the ready label");
+  const before1 = await rows();
+  await wait(600);
+  check(before1 !== (await rows()), "names keep drifting while idle");
+  await page.click("#btn-draw");
+  check(!(await page.$eval(".drum", (d) => d.classList.contains("is-idle"))), "the label leaves when the spin starts");
+  await waitReveal();
+  await page.keyboard.press("Escape");
+  await wait(150);
+  check(await page.$eval(".drum", (d) => d.classList.contains("is-idle")), "the label returns after a cancelled result");
+
   // ---------- bind a custom key and a gamepad ----------
+  await go("#pengaturan");
   await page.click(".bind-row .btn");
   await page.keyboard.press("x");
   await wait(100);
@@ -392,11 +403,11 @@ try {
   await page.type("#set-name", "Gathering 2026");
   check((await text("#brand-name")) === "Gathering 2026", "event name updates header live");
   await page.click('.quick [data-act="theme"]');
-  check((await page.evaluate(() => document.documentElement.dataset.theme)) === "light", "theme toggles to light");
+  check((await page.evaluate(() => document.documentElement.dataset.theme)) === "dark", "theme toggles to dark");
   await page.reload();
   await wait(300);
   check(
-    (await page.evaluate(() => document.documentElement.dataset.theme)) === "light" && (await text("#brand-name")) === "Gathering 2026",
+    (await page.evaluate(() => document.documentElement.dataset.theme)) === "dark" && (await text("#brand-name")) === "Gathering 2026",
     "theme and data survive reload"
   );
   await go("#undian");
@@ -409,22 +420,41 @@ try {
   await go("#pengaturan");
   await shot("09-light-settings");
 
+  // ---------- color theme ----------
+  await go("#pengaturan");
+  const buttonColor = () => page.$eval("#btn-draw", (b) => getComputedStyle(b).backgroundColor);
+  await go("#undian");
+  const classic = await buttonColor();
+  await go("#pengaturan");
+  await page.click('input[name="accent"][value="teal"]');
+  await page.click('input[name="base"][value="stone"]');
+  await go("#undian");
+  await wait(250);
+  check((await buttonColor()) !== classic, "main color changes the draw button: " + (await buttonColor()));
+  await page.reload();
+  await wait(300);
+  check((await page.evaluate(() => document.documentElement.style.getPropertyValue("--b-100"))).includes("stone"), "color theme survives reload");
+  await go("#pengaturan");
+  await shot("11-theme-settings");
+  await go("#undian");
+  await shot("12-theme-stage");
+
   // ---------- keyboard ----------
   await go("#undian");
   await page.focus("#btn-menu");
   const order = [];
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 1; i++) {
     await page.keyboard.press("Tab");
     order.push(await page.evaluate(() => document.activeElement.id));
   }
-  check(order.join() === "mode-auto,mode-manual,btn-draw", "Tab goes from the menu to the stop mode, then the draw button: " + order.join());
+  check(order.join() === "btn-draw", "Tab goes from the menu straight to the draw button: " + order.join());
 
   // ---------- language ----------
   await go("#pengaturan");
   await page.click('input[name="lang"][value="en"]');
   check((await text('.nav a[data-page="hadiah"]')) === "Prizes" && (await page.evaluate(() => document.documentElement.lang)) === "en", "English UI applies at once");
   await go("#undian");
-  check((await text("#btn-draw")) === "Draw" && (await text("#mode-manual")) === "Manual stop", "stage speaks English");
+  check((await text("#btn-draw")) === "Draw", "stage speaks English");
   await go("#pengaturan");
   await page.click('input[name="lang"][value="id"]');
   check((await text('.nav a[data-page="hadiah"]')) === "Hadiah", "back to Indonesian");

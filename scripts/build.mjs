@@ -4,6 +4,7 @@
 //   pnpm dev          rebuild whenever src/ or assets/ changes
 import { existsSync, mkdirSync, readFileSync, statSync, watch, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { buildSync } from "esbuild";
 import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -28,7 +29,7 @@ const JS = [
   "page-settings.js",
   "app.js",
 ];
-const LIBS = ["node_modules/xlsx/dist/xlsx.full.min.js", "node_modules/canvas-confetti/dist/confetti.browser.js"];
+const LIBS = ["node_modules/xlsx/dist/xlsx.full.min.js"];
 
 // Inlined code must not close the <script> tag it sits in.
 const safeScript = (code) => code.replace(/<\/script/gi, "<\\/script");
@@ -40,14 +41,25 @@ function fontUrls(css) {
   });
 }
 
+/** The --color-* variables of Tailwind's palette, so the theme picker matches tailwindcss.com/docs/colors. */
+function tailwindColors() {
+  const vars = read("node_modules/tailwindcss/theme.css").match(/--color-[a-z]+-\d+:[^;]+;/g);
+  if (!vars) throw new Error("No colors found in tailwindcss/theme.css: run pnpm install");
+  return `:root {\n  ${vars.join("\n  ")}\n}\n`;
+}
+
 function build() {
   const started = Date.now();
-  const css = fontUrls(CSS.map((f) => `/* ${f} */\n` + read(`src/css/${f}`)).join("\n"));
+  const css = tailwindColors() + fontUrls(CSS.map((f) => `/* ${f} */\n` + read(`src/css/${f}`)).join("\n"));
   const app = JS.map((f) => `/* ---- ${f} ---- */\n` + read(`src/js/${f}`)).join("\n");
   const libs = LIBS.map((p) => {
     if (!existsSync(join(root, p))) throw new Error(`${p} missing: run pnpm install`);
     return safeScript(read(p));
   });
+
+  // three.js ships as ES modules only, so the effects layer is bundled into one classic script.
+  const fx = buildSync({ entryPoints: [join(root, "src/fx/fx.js")], bundle: true, minify: true, format: "iife", write: false, legalComments: "inline" });
+  libs.push(safeScript(fx.outputFiles[0].text));
 
   const parts = {
     "/*@CSS*/": css,

@@ -43,9 +43,6 @@ const RUN = {
   },
   prevPrize: () => stepPrize(-1),
   nextPrize: () => stepPrize(1),
-  mode: () => {
-    if (!isBusy()) setSetting(stopModeKey(), stopMode() === "auto" ? "manual" : "auto");
-  },
   prizes: () => toggleOverlay("drawer"),
   hints: () => toggleOverlay("hints"),
   claim: () => claimPending(),
@@ -235,13 +232,6 @@ document.addEventListener("pointerdown", (e) => {
 $("stage-menu").addEventListener("click", (e) => {
   if (e.target.closest("a")) setOverlay("menu", false);
 });
-
-for (const b of $("mode-seg").querySelectorAll("button")) {
-  b.addEventListener("click", (e) => {
-    setSetting(stopModeKey(), b.dataset.mode);
-    if (e.detail) b.blur();
-  });
-}
 
 /* ---------- hints and key caps, built from the live bindings ---------- */
 

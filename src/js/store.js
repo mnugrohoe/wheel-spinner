@@ -13,7 +13,6 @@ const ACTIONS = {
   draw: ["stage"],
   prevPrize: ["stage"],
   nextPrize: ["stage"],
-  mode: ["stage"],
   prizes: ["stage"],
   hints: ["stage"],
   claim: ["reveal"],
@@ -25,7 +24,6 @@ const DEFAULT_BINDINGS = {
   draw: ["key:Space", "key:Enter", "key:ArrowRight", "key:ArrowDown", "key:PageDown", "pad:0"],
   prevPrize: ["key:ArrowLeft", "key:PageUp", "pad:14"],
   nextPrize: ["key:ArrowUp", "pad:15"],
-  mode: ["key:m", "pad:4"],
   prizes: ["key:p", "pad:5"],
   hints: ["key:?", "key:h", "pad:9"],
   claim: ["key:c", "pad:0"],
@@ -35,9 +33,33 @@ const DEFAULT_BINDINGS = {
 };
 const cloneBindings = (b) => Object.fromEntries(Object.entries(b).map(([k, v]) => [k, v.slice()]));
 
+/* Tailwind color families offered in Pengaturan. "classic" is last year's blue on white. */
+const ACCENTS = ["classic", "red", "orange", "amber", "yellow", "lime", "green", "emerald", "teal", "cyan", "sky", "blue", "indigo", "violet", "purple", "fuchsia", "pink", "rose"];
+const BASES = ["classic", "slate", "gray", "zinc", "neutral", "stone"];
+// Too light for white text on shade 600: these use shade 400 with near-black text.
+const BRIGHT_ACCENTS = ["amber", "yellow", "lime"];
+
+/** Publishes the chosen families as --a-* and --b-* variables; "classic" leaves the CSS fallbacks. */
+function applyPalette({ accent, base }) {
+  const style = document.documentElement.style;
+  const set = (name, value) => (value ? style.setProperty(name, value) : style.removeProperty(name));
+  const a = accent !== "classic" && ACCENTS.includes(accent) ? accent : null;
+  const b = base !== "classic" && BASES.includes(base) ? base : null;
+  const color = (family, shade) => family && `var(--color-${family}-${shade})`;
+  const bright = BRIGHT_ACCENTS.includes(a);
+  set("--a-main", color(a, bright ? 400 : 600));
+  set("--a-on", color(a, 0) && (bright ? color(a, 950) : "#ffffff"));
+  for (const shade of [100, 200, 300, 400, 500, 800]) set("--a-" + shade, color(a, shade));
+  for (const shade of [50, 100, 200, 300, 600, 700, 800, 900, 950]) set("--b-" + shade, color(b, shade));
+}
+
 function defaultSettings() {
   return {
-    theme: document.documentElement.dataset.theme === "light" ? "light" : "dark",
+    theme: "light",
+    // Saves from before the light redesign switch to light once; after that the choice is kept.
+    look: 2,
+    accent: "classic",
+    base: "classic",
     lang: "id",
     spinner: "drum",
     groupFirst: false,
@@ -56,7 +78,7 @@ function defaultSettings() {
 function emptyState() {
   return {
     version: 4,
-    event: { name: "Lucky Draw", subtitle: "", logo: null },
+    event: { name: "Lucky Draw Doorprize", subtitle: "", logo: null },
     prizes: [],
     participants: [],
     winners: [],
@@ -73,6 +95,7 @@ function normalizeState(s) {
   if (saved.stopMode && !saved.stopPerson) saved.stopPerson = saved.stopGroup = saved.stopMode;
   delete saved.stopMode;
   delete saved.countdown;
+  if (s.settings && !saved.look) saved.theme = "light";
   return {
     ...base,
     event: { ...base.event, ...(s.event || {}) },

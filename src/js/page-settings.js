@@ -1,5 +1,19 @@
 /* Pengaturan page: every control writes straight to state; nothing needs a save button. */
 
+/* One round color dot per family; the chosen family's name is written under the row. */
+for (const [name, families, shade] of [["accent", ACCENTS, 500], ["base", BASES, 500]]) {
+  const classic = name === "accent" ? "#1f23ff" : "#e6e6e6";
+  $(name + "-swatches").append(
+    ...families.map((family) => {
+      const input = el("input", { type: "radio", name, value: family, "aria-label": family });
+      const dot = el("span", { class: "swatch-dot", "aria-hidden": "true" });
+      dot.style.background = family === "classic" ? classic : `var(--color-${family}-${shade})`;
+      return el("label", { class: "swatch", title: family }, input, dot);
+    }),
+    el("span", { class: "swatch-name", id: name + "-name" })
+  );
+}
+
 function renderSettings() {
   const s = state.settings;
   const setIfIdle = (id, value) => {
@@ -15,9 +29,10 @@ function renderSettings() {
   else preview.textContent = t("set.noLogo");
   $("logo-remove").hidden = !state.event.logo;
 
-  for (const name of ["spinner", "theme", "lang", "stopPerson", "stopGroup"]) {
+  for (const name of ["spinner", "theme", "lang", "stopPerson", "stopGroup", "accent", "base"]) {
     document.querySelectorAll(`input[name="${name}"]`).forEach((r) => (r.checked = r.value === s[name]));
   }
+  for (const name of ["accent", "base"]) $(name + "-name").textContent = s[name];
   $("set-group-first").checked = s.groupFirst;
   // The group round only exists with "draw group first", so its stop mode is off otherwise.
   $("stop-group-fs").disabled = !s.groupFirst;

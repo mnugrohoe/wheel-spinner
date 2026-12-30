@@ -19,6 +19,7 @@ function route() {
 }
 
 let appliedLang = null;
+let appliedPalette = null;
 
 function renderHeader() {
   const s = state.settings;
@@ -32,6 +33,13 @@ function renderHeader() {
     appliedLang = s.lang;
   }
   Sound.configure(s);
+  const palette = s.accent + "|" + s.base;
+  if (appliedPalette !== palette) {
+    applyPalette(s);
+    appliedPalette = palette;
+    // The wheel paints into a canvas, so it must redraw with the new colors.
+    if (draw.spinner) draw.spinner.resize();
+  }
 
   const name = state.event.name || "Lucky Draw";
   $("brand-name").textContent = name;

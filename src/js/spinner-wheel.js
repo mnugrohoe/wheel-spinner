@@ -101,6 +101,8 @@ function createWheel(host) {
     showsTicker: true,
     // One full turn in a little under a second, whatever the item count.
     speed: () => Math.max(8, items.length / 0.9),
+    // One lazy turn every 45 seconds while waiting.
+    idleSpeed: () => items.length / 45,
     setItems(list) {
       items = list;
       landed = false;

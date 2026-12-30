@@ -149,14 +149,36 @@ function renderDraw() {
   else if (draw.phase === "spinning" && stopMode() === "manual" && !draw.stopRequested) hint = t("draw.hintManual");
   $("draw-hint").textContent = hint;
   $("btn-change-group").hidden = !draw.activeGroup || isBusy();
-
-  // The stop-mode toggle edits the round on screen: the group round or the participant round.
-  $("mode-seg").setAttribute("aria-label", t(draw.groupStage ? "mode.labelGroup" : "mode.labelPerson"));
-  for (const b of $("mode-seg").querySelectorAll("button")) {
-    b.setAttribute("aria-pressed", String(b.dataset.mode === stopMode()));
-    b.disabled = isBusy();
-  }
   renderPrizeList();
+  startIdle();
+  $("page-undian").dataset.phase = draw.phase;
+  $("stage-counts").textContent = t("stage.counts", { total: state.participants.length, pool: drawPool().length, won: totalClaimed() });
+}
+
+/* ---------- idle motion: the spinner drifts while it waits ---------- */
+
+let idleFrame = 0;
+let idleLast = 0;
+
+const canIdle = () =>
+  draw.phase === "idle" && currentPage === "undian" && draw.spinner && draw.spinner.idleSpeed && draw.items.length > 1 && !$("stage-view").hidden && !prefersReducedMotion();
+
+/** Silent and unhurried. It moves draw.p itself, so a spin picks up exactly where the drift left off. */
+function idleStep(now) {
+  if (!canIdle()) {
+    idleFrame = 0;
+    return;
+  }
+  draw.p += draw.spinner.idleSpeed() * Math.min(0.05, (now - idleLast) / 1000);
+  idleLast = now;
+  draw.spinner.render(draw.p);
+  idleFrame = requestAnimationFrame(idleStep);
+}
+
+function startIdle() {
+  if (idleFrame || !canIdle()) return;
+  idleLast = performance.now();
+  idleFrame = requestAnimationFrame(idleStep);
 }
 
 function renderPrizeList() {
@@ -216,13 +238,22 @@ function beginSpin() {
   requestAnimationFrame(frame);
 }
 
+/*
+  Slow-down before the stop. Speed falls with the distance left, so every name takes about 1.3x
+  longer to pass than the one before it (a Fibonacci-like stretch) until it creeps into place.
+*/
+const STOP_SECONDS = 5.5;
+const CRAWL = 26; // full spin speed / speed of the very last step
+
 function beginStop(now) {
-  const decel = prefersReducedMotion() ? 0.9 : 3.4;
-  // Ease-out cubic starts at 3x its average speed, so this distance keeps the speed continuous.
-  const minDistance = (draw.v * decel) / 3;
-  const pf = draw.spinner.land(draw.p, minDistance, draw.target);
-  const d = pf - draw.p;
-  draw.plan = { p0: draw.p, d, pf, t0: now, D: (3 * d) / draw.v };
+  const seconds = prefersReducedMotion() ? 0.9 : STOP_SECONDS;
+  const end = draw.v / CRAWL;
+  const rate = (1 - 1 / CRAWL) / (end * seconds);
+  const slow = Math.log(CRAWL) / rate; // distance covered while slowing down
+  const pf = draw.spinner.land(draw.p, slow, draw.target);
+  // Any distance beyond that (a wheel finishing its turn) is covered at full speed first.
+  const cruise = (pf - draw.p - slow) / draw.v;
+  draw.plan = { p0: draw.p, v: draw.v, pf, end, rate, cruise, seconds, t0: now };
   draw.phase = "stopping";
   renderDraw();
 }
@@ -245,14 +276,15 @@ function frame(now) {
     }
   } else if (draw.phase === "stopping") {
     const pl = draw.plan;
-    const t = Math.min(1, (now - pl.t0) / (pl.D * 1000));
-    draw.p = pl.p0 + pl.d * (1 - Math.pow(1 - t, 3));
-    if (t >= 1) {
+    const elapsed = (now - pl.t0) / 1000;
+    const slowing = elapsed - pl.cruise;
+    if (slowing >= pl.seconds) {
       draw.p = pl.pf;
       draw.spinner.render(draw.p);
       landed();
       return;
     }
+    draw.p = slowing < 0 ? pl.p0 + pl.v * elapsed : pl.pf + Math.log(1 / CRAWL + pl.rate * pl.end * slowing) / pl.rate;
   }
 
   draw.spinner.render(draw.p);
@@ -291,23 +323,6 @@ function landed() {
 /* ---------- reveal ---------- */
 
 const revealDialog = $("reveal");
-const fireConfetti = window.confetti ? confetti.create($("confetti"), { resize: true, disableForReducedMotion: true }) : null;
-
-function celebrate() {
-  if (!fireConfetti) return;
-  const colors = ["#f2b33d", "#ffd77a", "#f5efe3", "#c98a10"];
-  // Small screens get fewer pieces so the name stays readable.
-  const scale = Math.min(1, window.innerWidth / 1200);
-  fireConfetti({ particleCount: Math.round(60 + 110 * scale), spread: 95, startVelocity: 55, origin: { x: 0.5, y: 0.55 }, colors });
-  const end = Date.now() + 1900;
-  (function sides() {
-    const count = scale < 0.6 ? 2 : 5;
-    fireConfetti({ particleCount: count, angle: 60, spread: 60, origin: { x: 0, y: 0.8 }, colors });
-    fireConfetti({ particleCount: count, angle: 120, spread: 60, origin: { x: 1, y: 0.8 }, colors });
-    if (Date.now() < end && revealDialog.open) requestAnimationFrame(sides);
-  })();
-}
-
 function openReveal(person, prize) {
   draw.phase = "reveal";
   draw.pending = { person, prize };
@@ -316,15 +331,15 @@ function openReveal(person, prize) {
   $("rv-prize").textContent = (prize.icon ? prize.icon + " " : "") + prize.name;
   renderDraw();
   revealDialog.showModal();
-  celebrate();
+  if (window.FX) FX.win(revealDialog);
   Sound.fanfare();
   setTimeout(() => revealDialog.open && Sound.applause(), 300);
 }
 
 function closeReveal() {
   draw.pending = null;
+  if (window.FX) FX.stop();
   if (revealDialog.open) revealDialog.close();
-  if (fireConfetti) fireConfetti.reset();
   draw.phase = "idle";
   draw.spinner.setLanded(false);
   renderDraw();

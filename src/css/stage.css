@@ -7,10 +7,30 @@
   height: 100vh;
   height: 100dvh;
   overflow: hidden;
-  background: radial-gradient(ellipse at 50% 48%, var(--spot), transparent 62%), var(--bg);
+  background: var(--room);
   z-index: 5;
 }
+.page-stage::before, .reveal::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 130vmax;
+  height: 130vmax;
+  margin: -65vmax 0 0 -65vmax;
+  border-radius: 50%;
+  background: repeating-conic-gradient(var(--ray) 0 9deg, transparent 9deg 24deg);
+  -webkit-mask-image: radial-gradient(closest-side, #000 25%, transparent 75%);
+  mask-image: radial-gradient(closest-side, #000 25%, transparent 75%);
+  pointer-events: none;
+  animation: burst 40s linear infinite;
+}
+.page-stage[data-phase="spinning"]::before, .page-stage[data-phase="stopping"]::before { animation-duration: 12s; }
+@keyframes burst { to { transform: rotate(1turn); } }
+
 .stage {
+  position: relative;
+  z-index: 1;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
   width: 100%;
@@ -19,10 +39,7 @@
   text-align: center;
 }
 
-.stage-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; }
-.stage-brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.stage-logo { width: 40px; height: 40px; object-fit: contain; border-radius: 8px; }
-.stage-brand-name { font-family: var(--font-display); font-size: 1.6rem; letter-spacing: 0.02em; line-height: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stage-top { display: flex; align-items: center; justify-content: flex-end; gap: 12px; min-height: 48px; }
 .stage-tools { display: flex; gap: 6px; flex-shrink: 0; }
 .tool {
   min-height: 44px;
@@ -37,7 +54,10 @@
 .tool[aria-expanded="true"] { background: var(--panel-2); border-color: var(--gold-edge); }
 .tool-icon { font-family: var(--font-display); font-size: 1.4rem; line-height: 1; padding-top: 10px; }
 
-.stage-center { display: flex; flex-direction: column; align-items: center; min-height: 0; min-width: 0; }
+.stage-center { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 0; min-width: 0; }
+.stage-title { font-size: clamp(1.7rem, 5vh, 2.6rem); font-weight: 700; line-height: 1.15; color: var(--gold-text); }
+.stage-logo { max-height: clamp(60px, 13vh, 120px); max-width: 100%; object-fit: contain; margin-top: 4px; }
+.stage-counts { color: var(--muted); margin-bottom: clamp(8px, 2vh, 20px); }
 .stage-kicker { color: var(--muted); font-size: clamp(0.95rem, 2vh, 1.2rem); }
 .stage-prize {
   display: flex;
@@ -46,7 +66,7 @@
   gap: 0.25em;
   margin-top: 2px;
   font-family: var(--font-display);
-  font-size: clamp(2.2rem, 8vh, 5.5rem);
+  font-size: clamp(1.8rem, 5.5vh, 3.4rem);
   font-weight: 400;
   line-height: 1;
   letter-spacing: 0.01em;
@@ -84,18 +104,11 @@
 .stage-bottom { display: flex; flex-direction: column; align-items: center; padding-top: clamp(8px, 1.6vh, 16px); }
 .draw-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; }
 
-/* Auto / manual stop: two segments, the active one is filled. */
-.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; background: var(--panel); }
-.seg button { min-height: 44px; padding: 6px 16px; border: 0; background: transparent; font-weight: 600; color: var(--muted); }
-.seg button:hover:not(:disabled) { background: var(--panel-2); color: var(--text); }
-.seg button[aria-pressed="true"] { background: var(--panel-2); color: var(--text); box-shadow: inset 0 -3px 0 var(--gold); }
-.seg button:disabled { opacity: 0.55; cursor: not-allowed; }
-
 .btn-draw {
   min-height: 64px;
   min-width: 240px;
   padding: 10px 40px 6px;
-  border-radius: 999px;
+  border-radius: 10px;
   border: 1px solid var(--gold-edge);
   background: var(--gold);
   color: var(--on-gold);
@@ -103,12 +116,11 @@
   font-size: 2rem;
   letter-spacing: 0.04em;
   line-height: 1;
-  /* The only elevated control on the page: it is the action the whole room waits for. */
-  box-shadow: 0 6px 18px rgba(242, 179, 61, 0.28);
+  box-shadow: 10px 10px 0 rgba(0, 0, 0, 0.2);
   transition: transform 0.1s, box-shadow 0.15s, filter 0.15s;
 }
-.btn-draw:hover:not(:disabled) { filter: brightness(1.06); box-shadow: 0 8px 24px rgba(242, 179, 61, 0.38); }
-.btn-draw:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 3px 10px rgba(242, 179, 61, 0.25); }
+.btn-draw:hover:not(:disabled) { filter: brightness(1.06); }
+.btn-draw:active:not(:disabled) { transform: translateY(2px); box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.2); }
 .btn-draw:disabled { background: var(--panel-2); border-color: var(--line); color: var(--muted); box-shadow: none; }
 .btn-draw[data-phase="spinning"]:not(:disabled) { background: var(--text); border-color: var(--text); color: var(--bg); box-shadow: none; }
 
@@ -174,17 +186,21 @@
 .hint-list dt { font-weight: 600; }
 .hint-list dd { margin: 0; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
 
-/* ---------- drum ---------- */
-.drum { position: absolute; inset: 0; }
-.drum-window {
+/* ---------- drum: last year's reel ---------- */
+.stage:has(.drum) { padding-bottom: clamp(10px, 4vh, 48px); }
+.stage-view:has(> .drum) { flex: 0 1 clamp(220px, 46vh, 470px); min-height: 220px; }
+.drum {
   position: absolute;
-  inset: 0;
-  overflow: hidden;
-  border-radius: var(--radius);
-  background: var(--slice-1);
-  border: 1px solid var(--line);
+  top: 0;
+  bottom: 10px;
+  left: max(0px, calc(50% - 500px));
+  right: max(10px, calc(50% - 500px));
+  border-radius: 20px;
+  background: var(--gold);
+  box-shadow: 10px 10px 0 rgba(0, 0, 0, 0.2);
 }
-/* Fade names toward the edges, like they roll over a cylinder; the drum box itself stays solid. */
+.drum-window { position: absolute; inset: 26px; overflow: hidden; border-radius: 16px; background: linear-gradient(#ececf2, #fff 35%, #fff 65%, #ececf2); }
+/* Names fade toward the top and bottom, like they roll over a cylinder. */
 .drum-track {
   position: absolute;
   inset: 0;
@@ -193,11 +209,14 @@
 }
 .drum-band {
   position: absolute;
-  left: -6px;
-  right: -6px;
+  left: 26px;
+  right: 26px;
   top: 50%;
-  height: calc(100% / 7);
+  height: calc((100% - 52px) / var(--rows, 5));
   transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
   border-top: 3px solid var(--gold);
   border-bottom: 3px solid var(--gold);
   pointer-events: none;
@@ -207,29 +226,85 @@
   left: 0;
   right: 0;
   top: 0;
-  height: calc(100% / 7);
+  height: calc(100% / var(--rows, 5));
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   padding: 0 16px;
-  color: var(--slice-text);
+  color: #000;
+  transition: opacity 0.2s;
   will-change: transform;
 }
-.drum-name {
-  max-width: 100%;
-  font-family: var(--font-display);
-  font-size: clamp(1.6rem, 4.4vh, 3rem);
-  line-height: 1;
-  letter-spacing: 0.02em;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.drum-name { max-width: 100%; font-size: clamp(1.3rem, 3.6vh, 2.4rem); font-weight: 700; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.drum-row.is-center .drum-name { font-size: clamp(1.7rem, 5vh, 3.4rem); }
+.drum-sub { max-width: 100%; font-size: 0.85rem; line-height: 1.2; color: var(--b-600, #55586e); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.drum-row.is-landed .drum-name { color: var(--accent-deep); }
+.drum-ready { display: none; }
+.drum.is-idle .drum-row { opacity: 0.55; }
+.drum.is-idle .drum-band { background: #fff; }
+.drum.is-idle .drum-ready { display: block; font-size: clamp(1.7rem, 5vh, 3rem); font-weight: 700; line-height: 1; color: var(--accent-deep); }
+
+/* A window that is not full screen: give the height to the reel. */
+@media (max-height: 720px) and (min-width: 900px) {
+  .stage { padding-top: 8px; padding-bottom: 8px; }
+  .stage:has(.drum) { padding-bottom: 8px; }
+  .stage-top { position: absolute; top: 10px; right: clamp(14px, 3vw, 40px); min-height: 0; z-index: 1; }
+  .stage { grid-template-rows: minmax(0, 1fr) auto; }
+  .stage-title { max-width: calc(100% - 460px); font-size: clamp(1.5rem, 5vh, 2.2rem); }
+  .stage-logo { max-height: clamp(44px, 11vh, 80px); }
+  .stage-kicker { font-size: 0.9rem; line-height: 1.2; }
+  .stage-meta { margin-top: 0; font-size: 0.9rem; min-height: 0; }
+  .stage-view { margin-top: 6px; }
+  .stage-bottom { padding-top: 4px; }
+  .stage-counts { margin-bottom: 6px; font-size: 0.9rem; }
+  .draw-hint { margin-top: 2px; min-height: 0; }
+  .btn-draw { min-height: 52px; font-size: 1.7rem; }
 }
-.drum-sub { font-size: 0.85rem; opacity: 0.75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-.drum-row.is-center .drum-name { font-size: clamp(2rem, 6vh, 4rem); }
-.drum-row.is-landed .drum-name { color: var(--gold); }
-.drum-row.is-idle .drum-name { color: #aab3c5; }
+
+/* Bulbs march around the frame: one dotted strip per edge. */
+.drum-bulbs {
+  --dot: radial-gradient(circle, #fff 4.5px, rgba(255, 255, 255, 0.35) 6px, transparent 7px);
+  position: absolute;
+  inset: 6px;
+  pointer-events: none;
+  background:
+    var(--dot) 0 0 / 27px 14px repeat-x,
+    var(--dot) 0 100% / 27px 14px repeat-x,
+    var(--dot) 0 0 / 14px 27px repeat-y,
+    var(--dot) 100% 0 / 14px 27px repeat-y;
+  animation: bulbs 1.6s linear infinite;
+}
+.page-stage[data-phase="spinning"] .drum-bulbs, .page-stage[data-phase="stopping"] .drum-bulbs { animation-duration: 0.35s; }
+.page-stage[data-phase="landed"] .drum-bulbs { animation: blink 0.35s steps(2, jump-none) infinite; }
+@keyframes bulbs { to { background-position: 27px 0, -27px 100%, 0 -27px, 100% 27px; } }
+@keyframes blink { to { opacity: 0.2; } }
+
+/* L-shaped elbow with a collar on each mouth. Drawn for the top left corner, mirrored for the others. */
+.drum-joints i {
+  position: absolute;
+  top: -3px;
+  left: -3px;
+  width: 58px;
+  height: 58px;
+  border-top: 32px solid var(--accent-deep);
+  border-left: 32px solid var(--accent-deep);
+  border-radius: 23px 0 0 0;
+  filter: drop-shadow(1px 2px 2px rgba(0, 0, 0, 0.35));
+  pointer-events: none;
+}
+.drum-joints i::before, .drum-joints i::after {
+  content: "";
+  position: absolute;
+  border-radius: 3px;
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35);
+}
+.drum-joints i::before { top: -34px; left: 18px; width: 9px; height: 36px; }
+.drum-joints i::after { top: 18px; left: -34px; width: 36px; height: 9px; }
+.drum-joints i:nth-child(2) { left: auto; right: -3px; transform: scaleX(-1); }
+.drum-joints i:nth-child(3) { top: auto; bottom: -3px; transform: scaleY(-1); }
+.drum-joints i:nth-child(4) { top: auto; left: auto; right: -3px; bottom: -3px; transform: scale(-1); }
 
 /* ---------- name wall ---------- */
 .wall {
@@ -255,6 +330,13 @@
 .wall-cell.is-hit { background: var(--gold); border-color: var(--gold-edge); color: var(--on-gold); font-weight: 700; }
 .wall-cell.is-landed { animation: wall-landed 0.9s ease-in-out infinite alternate; }
 @keyframes wall-landed { from { transform: scale(1); } to { transform: scale(1.12); } }
+
+.wall.is-idle .wall-cell { animation: wall-wave 4.8s ease-in-out infinite; }
+@keyframes wall-wave { 0%, 100% { opacity: 0.5; } 50% { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .wall.is-idle .wall-cell, .drum-bulbs, .page-stage::before, .reveal::before { animation: none !important; }
+}
 
 /* ---------- wheel ---------- */
 .wheel { position: absolute; inset: 0; }

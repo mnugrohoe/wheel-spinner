@@ -1,6 +1,6 @@
 /** Name wall: every name on screen at once, a highlight hops between them and slows onto the winner. */
 function createWall(host) {
-  const root = el("div", { class: "wall" });
+  const root = el("div", { class: "wall is-idle" });
   host.append(root);
 
   let items = [];
@@ -43,6 +43,8 @@ function createWall(host) {
       root.textContent = "";
       cells = list.map((it) => el("div", { class: "wall-cell", title: it.sub ? `${it.label} (${it.sub})` : it.label }, it.label));
       root.append(...cells);
+      cells.forEach((c, i) => (c.style.animationDelay = -((i % 40) * 0.12) + "s"));
+      root.classList.add("is-idle");
       order = shuffle(list.map((_, i) => i));
       override = new Map();
       hit = -1;
@@ -51,6 +53,7 @@ function createWall(host) {
     },
     start() {
       idle = false;
+      root.classList.remove("is-idle");
       override.clear();
     },
     render(p) {
@@ -64,7 +67,10 @@ function createWall(host) {
     },
     setLanded(on) {
       if (cells[hit]) cells[hit].classList.toggle("is-landed", on && !prefersReducedMotion());
-      if (!on) setHit(-1);
+      if (!on) {
+        setHit(-1);
+        root.classList.add("is-idle");
+      }
     },
     resize: fit,
     destroy: () => root.remove(),

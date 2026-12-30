@@ -21,11 +21,11 @@ Data tersimpan di browser komputer itu. Untuk pindah komputer: **Pengaturan > Ca
 
 | Mode | Cocok untuk |
 |------|-------------|
-| Drum | Ratusan peserta. Satu nama besar di tengah, selalu terbaca. |
+| Drum | Ratusan peserta. Satu nama besar di bingkai lampu, selalu terbaca. |
 | Papan nama | Ratusan peserta. Semua nama tampil, sorotan melompat lalu melambat ke pemenang. |
 | Roda | Peserta sedikit atau putaran grup. |
 
-Layar Undian memenuhi seluruh layar. Daftar hadiah ada di tombol **Hadiah** (panel geser), petunjuk tombol di tombol **?**, dan halaman lain di **Menu**. Bahasa Indonesia atau English dipilih di Menu atau Pengaturan. Tombol **Berhenti auto / manual** di bawah layar mengatur cara berhenti; putaran grup dan putaran peserta punya pengaturan sendiri (putaran grup aktif bila "Undi grup dulu" menyala).
+Layar Undian memenuhi seluruh layar. Daftar hadiah ada di tombol **Hadiah** (panel geser), petunjuk tombol di tombol **?**, dan halaman lain di **Menu**. Bahasa Indonesia atau English dipilih di Menu atau Pengaturan. Cara berhenti (otomatis atau manual) diatur di **Pengaturan > Putaran**; putaran grup dan putaran peserta punya pengaturan sendiri (putaran grup aktif bila "Undi grup dulu" menyala).
 
 ### Tombol remote, keyboard, dan gamepad (halaman Undian)
 
@@ -64,10 +64,15 @@ pnpm test    # build, lalu uji semua tombol di Chrome/Edge lokal (SHOTS=1 untuk 
 ```
 src/index.html        kerangka halaman
 src/css/              base (warna, font), layout, stage, pages, dialogs
-src/js/               util, sheets (impor/ekspor), sound, store, spinner-*, stage, page-*, app
+src/fx/fx.js          confetti pemenang (three.js)
+src/js/               util, i18n (id/en), sheets (impor/ekspor), sound, store, spinner-*, stage, controls, page-*, app
 assets/fonts/         Bebas Neue dan Outfit, ditanam ke build
-scripts/build.mjs     menggabungkan semuanya (plus SheetJS dan canvas-confetti) jadi satu file
+scripts/build.mjs     menggabungkan semuanya (plus SheetJS dan three.js) jadi satu file
 tests/e2e.mjs         uji ujung ke ujung
 ```
+
+Confetti mati otomatis bila animasi Windows dimatikan (Settings > Accessibility > Visual effects > Animation effects) atau browser tidak mendukung WebGL.
+
+Warna bisa diganti di **Pengaturan > Tampilan**: warna utama dan warna latar dari palet [Tailwind](https://tailwindcss.com/docs/colors), berlaku untuk tema terang dan gelap.
 
 Semua suara dibuat langsung oleh browser (Web Audio), jadi tidak ada file audio.

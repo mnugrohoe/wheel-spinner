@@ -10,13 +10,16 @@
     showsTicker                true if the big name line under the stage should follow the spin
 */
 
-/** Vertical drum: names roll past a gold band; the centre row is the pick. Readable at any list size. */
+/** Reel: names roll through a lit frame; the centre row is the pick. Readable at any list size. */
 function createDrum(host) {
-  const VISIBLE = 7;
-  const ROWS = VISIBLE + 2;
+  const ROWS = 7; // five on screen plus one entering and one leaving
   const track = el("div", { class: "drum-track" });
   const win = el("div", { class: "drum-window" }, track);
-  const root = el("div", { class: "drum" }, win, el("div", { class: "drum-band", "aria-hidden": "true" }));
+  // While waiting, the band carries a fixed label and the names roll past behind it.
+  const label = el("span", { class: "drum-ready" });
+  const root = el("div", { class: "drum is-idle" }, win, el("div", { class: "drum-band", "aria-hidden": "true" }, label), el("div", { class: "drum-bulbs", "aria-hidden": "true" }),
+    // Pipe elbows over the corners, so the bulbs run into them and come out on the next side.
+    el("div", { class: "drum-joints", "aria-hidden": "true" }, el("i"), el("i"), el("i"), el("i")));
   const rows = Array.from({ length: ROWS }, () => {
     const name = el("span", { class: "drum-name" });
     const sub = el("span", { class: "drum-sub" });
@@ -30,7 +33,6 @@ function createDrum(host) {
   let order = [];
   let override = new Map();
   let idle = true;
-  let idleText = "";
   let landed = false;
   let lastP = 0;
 
@@ -45,7 +47,10 @@ function createDrum(host) {
   function render(p) {
     lastP = p;
     const h = win.clientHeight;
-    const rowH = h / VISIBLE;
+    // A short window shows three rows, so the names never pile on top of each other.
+    const visible = h < 250 ? 3 : 5;
+    root.style.setProperty("--rows", visible);
+    const rowH = h / visible;
     const base = Math.round(p);
     const half = Math.floor(ROWS / 2);
     rows.forEach((r, k) => {
@@ -55,8 +60,7 @@ function createDrum(host) {
       const centre = i === base;
       r.row.classList.toggle("is-center", centre);
       r.row.classList.toggle("is-landed", landed && centre);
-      r.row.classList.toggle("is-idle", idle && centre);
-      if (idle || !items.length) setText(r, idle && centre ? idleText : "", "");
+      if (!items.length) setText(r, "", "");
       else {
         const it = items[seq(i)];
         setText(r, it.label, it.sub || "");
@@ -64,20 +68,26 @@ function createDrum(host) {
     });
   }
 
+  function setIdle(on) {
+    idle = on;
+    root.classList.toggle("is-idle", on);
+  }
+
   return {
     showsTicker: false,
     speed: () => 18,
+    idleSpeed: () => 0.7,
     setItems(list, text) {
       items = list;
       order = shuffle(list.map((_, i) => i));
       override = new Map();
-      idle = true;
-      idleText = text;
+      label.textContent = text;
+      setIdle(true);
       landed = false;
       render(lastP);
     },
     start() {
-      idle = false;
+      setIdle(false);
       landed = false;
       override.clear();
     },
@@ -90,6 +100,8 @@ function createDrum(host) {
     },
     setLanded(on) {
       landed = on;
+      // Turning the highlight off means the stage is waiting again, also after a cancelled result.
+      if (!on) setIdle(true);
       render(lastP);
     },
     resize: () => render(lastP),
