@@ -108,6 +108,7 @@ function renderDraw() {
   const empty = reason && !isBusy() && !draw.items.length;
   $("stage-empty").hidden = !empty;
   $("stage-view").hidden = empty;
+  if (empty) delete $("page-undian").dataset.kind;
   if (empty) {
     $("stage-empty-text").textContent = reason.text;
     const link = $("stage-empty-link");
@@ -118,6 +119,8 @@ function renderDraw() {
     }
   } else {
     mountSpinner();
+    // Set before the names are laid out: the wheel and the name wall sit in their own column.
+    $("page-undian").dataset.kind = draw.kind;
     const key = draw.kind + "|" + draw.items.map((i) => i.key).join(",");
     if (!isBusy() && key !== draw.itemsKey) {
       draw.itemsKey = key;

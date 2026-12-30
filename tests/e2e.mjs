@@ -50,7 +50,7 @@ function check(cond, msg) {
   if (!cond) failures++;
 }
 
-const browser = await puppeteer.launch({ executablePath: browserPath, headless: true, args: ["--autoplay-policy=no-user-gesture-required", "--enable-unsafe-swiftshader"] });
+const browser = await puppeteer.launch({ executablePath: browserPath, headless: true, args: ["--autoplay-policy=no-user-gesture-required", "--enable-unsafe-swiftshader", "--disable-gpu"] });
 const page = await browser.newPage();
 const errors = [];
 page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
@@ -198,6 +198,7 @@ try {
   await page.click("#btn-draw");
   await wait(900);
   await shot("05-wall-spinning");
+  check(await page.evaluate(() => document.getElementById("btn-draw").getBoundingClientRect().right <= document.getElementById("stage-view").getBoundingClientRect().left), "name wall sits in its own column");
   check((await page.$$(".wall-cell.is-hit")).length === 1, "wall highlights one name at a time");
   await waitReveal();
   const wallWinner = await text("#rv-name");
@@ -219,6 +220,12 @@ try {
   check(kicker.startsWith("Mengundi di Grup "), "group lands, then names of that group: " + kicker);
   check(!(await page.$eval("#btn-change-group", (b) => b.hidden)), "Ganti grup visible");
   await shot("06-wheel-group");
+  const beside = () => page.evaluate(() => {
+    const view = document.getElementById("stage-view").getBoundingClientRect();
+    const btn = document.getElementById("btn-draw").getBoundingClientRect();
+    return btn.right <= view.left && view.bottom <= innerHeight + 1 && btn.bottom <= innerHeight;
+  });
+  check(await beside(), "wheel sits in its own column beside the button");
   await page.click("#btn-draw");
   await waitReveal();
   const g = kicker.replace("Mengundi di ", "");
