@@ -4,7 +4,16 @@ Aplikasi undian doorprize dalam satu file HTML. Jalan offline di Chrome atau Edg
 
 ## Pakai di komputer acara
 
-1. Salin `dist/index.html` ke komputer acara (flash disk, email, apa saja).
+**[Download `index.html` dari rilis terbaru](https://github.com/mnugrohoe/wheel-spinner/releases/latest/download/index.html)**, atau clone repo ini lalu build sendiri (butuh Node.js 20+ dan pnpm):
+
+```sh
+git clone https://github.com/mnugrohoe/wheel-spinner.git
+cd wheel-spinner
+pnpm install
+pnpm build   # hasilnya dist/index.html
+```
+
+1. Salin `index.html` ke komputer acara (flash disk, email, apa saja).
 2. Klik dua kali file itu.
 3. Isi **Peserta** dan **Hadiah** (impor Excel atau tambah manual), lalu buka **Undian**.
 
